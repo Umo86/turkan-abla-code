@@ -1,0 +1,31 @@
+{
+  "regions": [
+    "lhr1"
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/reminders",
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/cron/nurture",
+      "schedule": "0 10 * * *"
+    },
+    {
+      "path": "/api/cron/quiet-deals",
+      "schedule": "30 8 * * *"
+    },
+    {
+      "path": "/api/cron/expire-pending",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/instagram-token",
+      "schedule": "15 4 * * *"
+    },
+    {
+      "path": "/api/cron/crm",
+      "schedule": "*/15 * * * *"
+    }
+  ]
+}

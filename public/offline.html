@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Offline | Turkan Abla</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    background: #ffffff; color: #1c1c1c;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    text-align: center; padding: 24px;
+  }
+  .card { max-width: 360px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size: 28px; margin: 0 0 12px; }
+  p { color: #555; line-height: 1.5; margin: 0 0 24px; }
+  button {
+    background: #000; color: #fff; border: none; border-radius: 999px;
+    padding: 12px 28px; font-weight: 700; font-size: 14px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>You're offline</h1>
+    <p>Turkan Abla needs a connection for this page. Check your signal and try again — anything you already opened stays available.</p>
+    <button onclick="location.reload()">Try again</button>
+  </div>
+</body>
+</html>

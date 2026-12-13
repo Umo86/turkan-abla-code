@@ -1,0 +1,587 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Brand: black, gold, white (see docs/BRAND.md). */
+  --background: #ffffff;
+  --foreground: #0a0a0a;
+  --accent: #F2BE71; /* brand gold - fills, rings, text on dark. Put BLACK text on it. */
+  --accent-light: #F8D9A0; /* lighter gold - hover fills, tints */
+  --accent-ink: #8A6414; /* darker gold for small text/links on white (5.4:1 AA) */
+  --rose: #0a0a0a; /* legacy name, now BLACK: primary buttons / emphasis (white text on it, 19.8:1) */
+  --rose-dark: #262626; /* legacy name: black hover (white text 15:1) */
+  --surface: #F7F5F2; /* warm off-white for alternate section bands (r43) */
+  --ink: #0a0a0a;
+  --secondary: #e5e5e5;
+  --glass-bg: rgba(255, 255, 255, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.5);
+  --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.08);
+  /* --font-inter and --font-playfair are NOT defined here on purpose.
+     next/font (see src/app/layout.tsx) sets them on <html> via a generated
+     class - and <html> IS :root, so defining them here too would be the same
+     element at equal specificity, leaving the winner down to stylesheet order.
+     Declaring them once, in the font loader, is the only unambiguous option.
+     The fallback chains live on the consuming rules below. */
+}
+
+/*
+ * This site's components are built for a single light theme and don't ship
+ * dark-mode variants (no `dark:` Tailwind classes on headings/body copy), so
+ * we don't flip --foreground/--background based on prefers-color-scheme.
+ * Doing so previously made unstyled headings/text render near-white on
+ * light section backgrounds for anyone with system dark mode on (common on
+ * mobile), making that text unreadable.
+ */
+html {
+  color-scheme: light;
+  -webkit-tap-highlight-color: transparent;
+  /* Anchors (#payments etc.) must not hide under the 72px navbar. */
+  scroll-padding-top: 88px;
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+/* Scrolls if content overflows, but never shows a visible scrollbar track. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+body {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  color: var(--foreground);
+  background: var(--background);
+  /* Fallback chain lives here, not on the variable - see the :root note above. */
+  font-family: var(--font-inter), Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  
+  /* App Wrapper Safe Area Insets */
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-playfair), Georgia, "Times New Roman", serif;
+  font-weight: 400;
+}
+
+/* r43: Playfair is only ever drawn at 400 (the loader ships 400 + 400 italic,
+   no bold). A heading or price that still carries font-bold/semibold renders
+   as regular instead of a browser-faked bold. Headings set in Inter
+   (.font-inter / .font-sans) keep their weight. */
+:is(h1, h2, h3, h4, h5, h6, .font-playfair):not(.font-inter, .font-sans) {
+  font-weight: 400 !important;
+  font-synthesis: none;
+}
+
+/* Playfair Display draws old-style figures by default ("£0" reads as "£o").
+   Lining figures match Inter's numbers on the same screen. */
+h1, h2, h3, h4, h5, h6, .font-playfair {
+  font-variant-numeric: lining-nums;
+}
+
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid #0a0a0a;
+  outline-offset: 2px;
+}
+
+/* On dark surfaces (hero, footer, cookie banner) the black ring disappears: use gold. */
+.on-dark :focus-visible,
+footer :focus-visible,
+[data-on-dark] :focus-visible {
+  outline-color: var(--accent);
+}
+
+::selection {
+  background: var(--accent);
+  color: #0a0a0a;
+}
+
+/* Never let long words (emails, URLs, Turkish compounds) force sideways scroll. */
+h1, h2, h3, p, li { overflow-wrap: break-word; }
+/* No one-word last lines on headings (Turkish runs long); calmer paragraph rags. */
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+img, video { max-width: 100%; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* Utilities */
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  background: var(--ink);
+  color: #fff;
+  padding: 0 24px;
+  border-radius: 4px;
+  border: none;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+
+.btn-glass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  background: transparent;
+  color: #fff;
+  padding: 0 24px;
+  border-radius: 4px;
+  border: 1px solid rgba(255,255,255,0.7);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+@layer components {
+  /* ------------------------------------------------------------------
+     r43 design system (owner-approved "sleek, modern, Vogue-style").
+     Type: Playfair Display 400 for display and section headings, Inter for
+     everything else. Corners: 4px controls, 8px cards. Gold only on black,
+     or as a fill under black text; dark gold (#8A6414) for gold text on white.
+     ------------------------------------------------------------------ */
+
+  /* Type scale. Each sets its own line-height inside the clamp so a
+     responsive text-* utility can never knock the leading back to 1.0. */
+  .t-display {
+    font-family: var(--font-playfair), Georgia, serif;
+    font-size: clamp(2rem, 1.25rem + 2.6vw, 3.25rem);
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+    max-width: 18ch;
+    text-wrap: balance;
+  }
+  .t-h1 {
+    font-family: var(--font-playfair), Georgia, serif;
+    font-size: clamp(2rem, 1.3rem + 2.2vw, 3rem);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    max-width: 20ch;
+    text-wrap: balance;
+  }
+  .t-h1-doc {
+    font-family: var(--font-playfair), Georgia, serif;
+    font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  /* ONE section-heading style for every section-level <h2>. */
+  .section-title {
+    font-family: var(--font-playfair), Georgia, serif;
+    font-size: clamp(1.625rem, 1.3rem + 1.1vw, 2.25rem);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    font-weight: 400;
+    text-wrap: balance;
+  }
+  .t-h3 {
+    font-family: var(--font-playfair), Georgia, serif;
+    font-size: 1.25rem;
+    line-height: 1.3;
+  }
+  .t-lead {
+    font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+    line-height: 1.6;
+    max-width: 68ch;
+  }
+  .section-lede {
+    @apply mt-4 text-gray-600;
+    font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+    line-height: 1.6;
+    max-width: 68ch;
+    text-wrap: pretty;
+  }
+  /* Big editorial numeral that heads a marketing card ("01"). */
+  .numeral {
+    font-family: var(--font-playfair), Georgia, serif;
+    font-size: 2rem;
+    line-height: 1;
+    color: var(--accent-ink);
+    font-variant-numeric: lining-nums;
+  }
+  :where(.on-dark, [data-on-dark]) .numeral {
+    color: var(--accent);
+  }
+
+  /* Buttons: ONE system. 48px tall, Inter 600 15px, 4px corners.
+     .btn-rose  primary on light (black fill, white text)
+     .btn-gold  primary on dark or on a photo (gold fill, black text)
+     .btn-outline  secondary on light (1px black outline)
+     .btn-outline-dark  secondary on dark (1px white outline)
+     .btn-link  tertiary (underlined text) */
+  .btn-rose, .btn-gold, .btn-outline, .btn-outline-dark {
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded px-6 text-center font-inter text-[15px] font-semibold leading-tight;
+  }
+  .btn-rose {
+    @apply bg-ink text-white;
+  }
+  .btn-gold {
+    @apply bg-accent text-ink;
+  }
+  .btn-outline {
+    @apply border border-ink bg-white text-ink;
+  }
+  .btn-outline-dark {
+    @apply border border-white/70 bg-transparent text-white;
+  }
+  .btn-link {
+    @apply inline-flex min-h-[44px] items-center gap-1.5 font-semibold underline decoration-1 underline-offset-4;
+  }
+  @media (max-width: 639px) {
+    .btn-rose.w-full, .btn-gold.w-full, .btn-outline.w-full, .btn-outline-dark.w-full,
+    .primary {
+      min-height: 52px;
+    }
+  }
+
+  /* Cards: white, hairline border, no resting shadow, 8px corners. */
+  .card-soft {
+    @apply rounded-lg border border-black/[.08] bg-white;
+  }
+  /* Title of a feature card, sidebar box or dashboard card. */
+  .card-title {
+    @apply font-playfair text-xl leading-snug;
+  }
+
+  .primary {
+    @apply inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded bg-ink px-5 font-inter text-[15px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .secondary {
+    @apply inline-flex min-h-[48px] w-full items-center justify-center rounded px-5 font-semibold text-gray-700 disabled:opacity-40;
+  }
+
+  .label {
+    @apply mb-2 block text-sm font-medium text-gray-800;
+  }
+
+  .control {
+    @apply min-h-control w-full rounded-control border border-gray-400 bg-white px-4 py-3 text-base outline-none focus:border-ink;
+  }
+
+  /* Tokens (r43):
+     - radius:  rounded / rounded-control 4px (buttons, inputs, chips),
+                rounded-lg / rounded-card 8px (cards, panels, dialogs),
+                rounded-full for avatars, dots and switches only
+     - shadow:  none at rest; shadow-raised for sticky bars, shadow-overlay
+                for dialogs and sheets
+     - section: .section-y = py-16 md:py-28 on every marketing section
+     - width:   .container-page = 1200px, 24px gutters on phones, 48px desktop;
+                text pages max-w-doc (44rem)
+     - colour:  white / cream #F7F5F2 bands / ink #0A0A0A. Body gray-600, meta
+                gray-500; gray-400 is for borders and placeholders only. */
+  .section-y {
+    @apply py-16 md:py-28;
+  }
+  .container-page {
+    @apply mx-auto w-full max-w-container px-6 md:px-12;
+  }
+  /* The small capitals line over a heading. Colour: dark gold on light,
+     gold on dark; an explicit text-* utility on the element still wins. */
+  .eyebrow {
+    @apply font-inter text-xs font-medium uppercase tracking-[0.24em] text-accent-ink;
+  }
+  :where(.on-dark, [data-on-dark]) .eyebrow {
+    color: var(--accent);
+  }
+
+  /* r48 home hero: a LIGHT shade, dark only where the words sit, so the photo
+     stays clearly visible. Phones: a band at the top for the header and a
+     bottom-up fade under the headline. Desktop: a left-to-right fade under
+     the text column. The faces (centre-right) get 0.05-0.12 at most. */
+  .hero-shade {
+    background:
+      linear-gradient(to bottom, rgba(0, 0, 0, 0.38) 0, rgba(0, 0, 0, 0) 120px),
+      linear-gradient(to top, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.5) 36%, rgba(0, 0, 0, 0.2) 54%, rgba(0, 0, 0, 0.05) 70%);
+  }
+  @media (min-width: 1024px) {
+    .hero-shade {
+      background:
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.3) 0, rgba(0, 0, 0, 0) 140px),
+        linear-gradient(to right, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.48) 34%, rgba(0, 0, 0, 0.22) 48%, rgba(0, 0, 0, 0.08) 60%, rgba(0, 0, 0, 0.05) 75%);
+    }
+  }
+  /* A soft shadow under the words: it lifts them off the bright patches of
+     the photo without darkening the photo itself. */
+  .hero-copy {
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 18px rgba(0, 0, 0, 0.25);
+  }
+
+  .check {
+    @apply flex min-h-[44px] cursor-pointer items-start gap-3 py-2.5 text-sm text-gray-700;
+  }
+
+  .check input {
+    @apply mt-0.5 accent-black;
+  }
+
+  /* Native checkboxes default to ~13px - too small to hit on a phone. Sized
+     elements (h-4 w-4 etc.) keep their own size; this is the floor for the
+     unsized ones, and their wrapping <label> is the real tap target. */
+  input[type="checkbox"]:not([class*="h-"]),
+  input[type="radio"]:not([class*="h-"]) {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+
+/* Phone layout for data tables: add `table-stack` to a <table> and
+   `data-label` to its <td>s. Below 768px each row becomes a card, the header
+   row is visually hidden and each labelled cell shows its column name. */
+@media (max-width: 767px) {
+  .table-stack,
+  .table-stack tbody,
+  .table-stack tr,
+  .table-stack td {
+    display: block;
+    width: 100%;
+  }
+  .table-stack thead {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .table-stack thead th {
+    /* Visually hidden headers must not widen the page (one measured 434px). */
+    display: none;
+  }
+  .table-stack tr {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .table-stack td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.35rem 0 !important;
+    text-align: right;
+    min-width: 0;
+    /* Long values (an email address) wrap instead of running off the card. */
+    overflow-wrap: anywhere;
+  }
+  .table-stack td > * {
+    min-width: 0;
+  }
+  .table-stack td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #6b7280;
+  }
+  /* A long-text cell (a description): its label on its own line, the text
+     under it, left-aligned - not squeezed beside the label. */
+  .table-stack td[data-stack="block"] {
+    display: block;
+    text-align: left;
+  }
+  .table-stack td[data-stack="block"]::before {
+    display: block;
+    margin-bottom: 0.15rem;
+  }
+  .table-stack td:not([data-label]) {
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .table-stack td:last-child:not([data-label]) {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    padding-top: 0.6rem !important;
+  }
+}
+
+/* While the cookie banner floats over the bottom of the screen
+   (CookieBanner sets --cookie-banner-space to the height it covers), the page
+   gets that much room at its end, so the last buttons and links on any page
+   can be scrolled clear of the banner instead of sitting behind it. */
+body {
+  padding-bottom: var(--cookie-banner-space, 0px);
+}
+
+
+/* r30: the business dashboard sidebar list - a thin, visible scrollbar on the
+   black sidebar (it used to be hidden, so items below the fold were a guess). */
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.3) transparent;
+}
+.sidebar-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.3);
+  border-radius: 9999px;
+}
+
+
+/* ------------------------------------------------------------------------
+   r43: ONE hover for every button - it darkens (was r31's gold hover).
+
+   Every button, and every link styled as a button, carries one of these:
+   - .btn-hover       black / white / outline / grey buttons: on hover a black
+                      fill lifts to #262626, anything lighter takes an 8% ink
+                      wash, outlines go ink.
+   - .btn-hover-gold  gold buttons: a deeper gold (#E5A955), text stays black.
+   The shared button classes (.btn-rose, .btn-outline, .btn-outline-dark,
+   .btn-primary, .btn-glass, .primary, .secondary / .btn-gold) get the same
+   rule, so new buttons that use them need nothing else. Do not add
+   hover:bg-* colours to a button; destructive (red) buttons keep their own
+   red hover and do not use these classes.
+
+   - Real hover only (@media (hover: hover)): a tap on a phone never leaves a
+     button stuck dark.
+   - Keyboard focus is the 2px ring (offset 2px) from :focus-visible above.
+   - Disabled buttons (disabled / aria-disabled="true") do not change.
+   ------------------------------------------------------------------------ */
+:where(.btn-hover, .btn-hover-gold, .btn-rose, .btn-gold, .btn-outline, .btn-outline-dark, .btn-primary, .btn-glass, .primary, .secondary) {
+  transition-property: color, background-color, border-color, background-image;
+  transition-duration: 150ms;
+}
+@media (hover: hover) {
+  :is(.btn-hover, .btn-outline, .btn-outline-dark, .btn-glass, .secondary):not(:disabled, [aria-disabled="true"]):hover {
+    background-image: linear-gradient(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.08));
+  }
+  :is(.btn-outline-dark, .btn-glass):not(:disabled, [aria-disabled="true"]):hover {
+    background-image: none;
+    background-color: rgb(255 255 255 / 0.12);
+    border-color: #fff;
+  }
+  :is(.btn-outline):not(:disabled, [aria-disabled="true"]):hover {
+    background-image: none;
+    background-color: #f3f3f2;
+  }
+  :is(.btn-rose, .btn-primary, .primary, .btn-hover:is(.bg-black, .bg-rose, .bg-ink)):not(:disabled, [aria-disabled="true"]):hover {
+    background-image: none;
+    background-color: #262626;
+  }
+  :is(.btn-hover-gold, .btn-gold):not(:disabled, [aria-disabled="true"]):hover {
+    background-image: none;
+    background-color: #E5A955;
+    border-color: #E5A955;
+    color: #0a0a0a;
+  }
+}
+/* Focus on dark surfaces: the ring goes white-gold so it stays visible. */
+:is(.btn-gold, .btn-hover-gold):focus-visible {
+  outline-color: #0a0a0a;
+}
+:where(.on-dark, [data-on-dark], footer) :is(.btn-gold, .btn-hover-gold):focus-visible {
+  outline-color: #fff;
+}
+
+/* r31: the header mark (src/components/BrandMark.tsx) carries one pixel-exact
+   drawing per screen density; show the one that matches. */
+.brand-mark-2x,
+.brand-mark-3x {
+  display: none;
+}
+@media (min-resolution: 1.5dppx) {
+  .brand-mark-1x { display: none; }
+  .brand-mark-2x { display: inline; }
+}
+@media (min-resolution: 2.5dppx) {
+  .brand-mark-2x { display: none; }
+  .brand-mark-3x { display: inline; }
+}
+
+/* r48 /discover Mapbox map: small black pins, gold when selected. */
+.ta-pin {
+  display: block;
+  width: 26px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transform-origin: 50% 100%;
+  transition: transform 150ms ease;
+}
+/* 44px touch target around the 26x34 pin, without moving its tip (Mapbox makes
+   the marker position: absolute, so it is the containing block). */
+.ta-pin::before { content: ""; position: absolute; left: -9px; right: -9px; top: -10px; bottom: 0; }
+.ta-pin svg { display: block; overflow: visible; }
+.ta-pin .ta-pin-body { fill: #0a0a0a; stroke: #fff; stroke-width: 1.5; }
+.ta-pin .ta-pin-dot { fill: #fff; }
+.ta-pin:hover { transform: scale(1.1); }
+.ta-pin.is-active { transform: scale(1.25); z-index: 2; }
+.ta-pin.is-active .ta-pin-body { fill: var(--accent); stroke: #0a0a0a; }
+.ta-pin.is-active .ta-pin-dot { fill: #0a0a0a; }
+.ta-pin:focus-visible { outline: 2px solid #0a0a0a; outline-offset: 2px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { .ta-pin { transition: none; } }
+.ta-popup .mapboxgl-popup-content {
+  border-radius: 8px;
+  padding: 12px 34px 12px 14px;
+  font-family: var(--font-inter), system-ui, sans-serif;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+.ta-popup .mapboxgl-popup-close-button { width: 32px; height: 32px; font-size: 20px; color: #0a0a0a; }
+.ta-popup-kind { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); }
+.ta-popup-name { margin-top: 2px; font-family: var(--font-playfair), Georgia, serif; font-size: 17px; line-height: 1.25; color: #0a0a0a; }
+.ta-popup-link { display: inline-flex; min-height: 36px; align-items: center; font-size: 14px; font-weight: 600; color: #0a0a0a; text-decoration: underline; text-underline-offset: 4px; }
+.ta-map .mapboxgl-ctrl-attrib { font-size: 11px; }

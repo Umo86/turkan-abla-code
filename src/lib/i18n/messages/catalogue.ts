@@ -1,0 +1,1125 @@
+/**
+ * The business dashboard's CATALOGUE and COMMERCE tabs: the service catalogue,
+ * the e-commerce store (products, stock, gift cards), special offers, discount
+ * codes, the order desk, voucher redemption, partner offers, growth channels,
+ * the mailing-list blast and paid search placement.
+ *
+ * Also holds the DISPLAY LABEL maps for values stored as data: payment status,
+ * gift-card status, discount status and type, fulfilment method, booking
+ * channel and campaign status. The stored value stays byte-identical English;
+ * only the label changes language. Order status labels are NOT duplicated
+ * here - they live in customer.ts and this namespace is merged with it.
+ *
+ * MONEY WORDS. This is the namespace where prices, savings, discounts and fees
+ * appear most often, so two rules are load-bearing:
+ *   - Turkish writes the percent sign BEFORE the number ("%15"). Every figure
+ *     that carries a sign is a message, never a number with "%" appended in JSX.
+ *   - A saving is "tasarruf", a discount is "indirim", a commission is
+ *     "komisyon" and a fee is "ücret" - they are not interchangeable, and the
+ *     customer never "kazanır" (earns) money by paying less.
+ *
+ * Read the style rules in ../t.ts before adding a Turkish value.
+ */
+
+import type { Messages, TrOf } from "../t.ts";
+
+const en = {
+  // =========================================================================
+  // Shared to these screens
+  // =========================================================================
+  "error.signInAgain": "Please sign in again.",
+  "error.changeNotSaved": "We couldn’t save the change. Please try again.",
+
+  // =========================================================================
+  // Service catalogue  (src/components/ServiceCatalogue.tsx)
+  // =========================================================================
+  "service.title": "Service catalogue",
+  "service.intro":
+    "Add every service you offer, with its price and duration. Bookings, offers and your public profile all draw on this list. Complete the fields below, then choose which team members can perform each service.",
+  "service.field.category": "Category",
+  "service.field.categoryPlaceholder": "Choose…",
+  "service.field.name": "Service name",
+  "service.field.namePlaceholder": "e.g. Cut and blow dry",
+  "service.field.duration": "Duration (min)",
+  "service.field.price": "Price ({symbol})",
+  "service.field.free": "This service is free",
+  "service.error.price": "Enter a price such as 35 or 35.50.",
+  "service.error.zeroPrice": "Enter a price above 0, or tick \"This service is free\".",
+  "service.error.duration": "Enter a length between {min} and {max} minutes.",
+  "service.error.name": "Give the service a name.",
+  "service.error.category": "Choose a category.",
+  "service.action.add": "Add service",
+  "service.action.update": "Update",
+  "service.delivery.question": "How is this service delivered?",
+  "service.delivery.physical": "At my location",
+  "service.delivery.mobile": "I travel to the customer",
+  "service.delivery.online": "Online",
+  "service.field.leadTime": "Minimum notice (hours)",
+  "service.field.leadTimeHint": "How far in advance customers must book.",
+  "service.staff.assign": "Assign team members",
+  "service.staff.assignCount": "Assign team members ({count})",
+  "service.staff.none": "No team members yet, so you provide this service yourself. Add team members to share the work.",
+  "service.staff.anyHint": "Leave this empty and any team member can perform this service.",
+  "service.deposit.label": "Deposit taken at booking (optional)",
+  "service.deposit.needsCards": "Deposits need card payments, and you take cash only.",
+  "service.deposit.needsCardsLink": "Turn on card payments",
+  "service.deposit.none": "No deposit",
+  "service.deposit.percent": "Percentage of price",
+  "service.deposit.fixed": "Fixed amount",
+  "service.deposit.preview": "Customer pays {deposit} now, {balance} at the appointment.",
+  "service.deposit.cashBalance": "Let customers pay the balance in cash at the appointment.",
+  "service.deposit.cashBalanceLocked": "Paid plans only",
+  "service.card.minutes": { one: "1 minute", other: "{count} minutes" },
+  "service.card.staff": "Team: {names}",
+  "service.card.anyStaff": "Any team member",
+  "service.card.deposit": "{amount} deposit at booking",
+  "service.card.active": "Active",
+  "service.card.inactive": "Inactive",
+  "service.action.activate": "Activate",
+  "service.action.deactivate": "Deactivate",
+  "service.empty.title": "No services yet",
+  "service.empty.body":
+    "Customers can’t book you until you add at least one service. Use the form above: a category, a name, a duration and a price are all you need to start.",
+  "service.saved.updated": "{name} updated.",
+  "service.saved.added": "{name} has been added to your catalogue. Customers can book it right away.",
+  "service.saved.addedNotLive": "{name} has been added to your catalogue. Customers can book it as soon as your page goes live.",
+  "service.error.saveFailed": "We couldn’t save the service. Please try again.",
+  "service.error.updateFailed": "We couldn’t update the service. Please try again.",
+
+  // =========================================================================
+  // Store: products and gift cards  (src/components/StoreManager.tsx)
+  // =========================================================================
+  "store.products.title": "Products",
+  "store.products.intro": "Stock is reserved during checkout and deducted when an order is paid.",
+  "store.products.add": "Add product",
+  "store.col.product": "Product",
+  "store.col.sku": "SKU",
+  "store.col.price": "Price",
+  "store.col.inStock": "In stock",
+  "store.col.status": "Status",
+  "store.col.actions": "Actions",
+  "store.products.empty": "No products yet. Add your first retail product.",
+  "store.reserved": { one: "(1 reserved)", other: "({count} reserved)" },
+  "store.low": "Low",
+  "store.status.hidden": "Hidden",
+  // Sentence case, not shouted capitals - a badge states a fact, it does not
+  // raise its voice. `store.low` is the one that is uppercased, in CSS.
+  "store.status.soldOut": "Sold out",
+  "store.status.sale": "Sale",
+  "store.status.live": "Live",
+
+  "store.product.new": "New product",
+  "store.product.edit": "Edit product",
+  "store.product.name": "Name",
+  "store.product.namePlaceholder": "e.g. Silk Repair Shampoo 250ml",
+  "store.product.description": "Description",
+  "store.product.descriptionPlaceholder": "What it does and who it’s for",
+  "store.product.skuPlaceholder": "e.g. SHAM-250",
+  "store.product.units": "Units in stock",
+  "store.product.reservedNote": {
+    one: "1 unit is reserved by a checkout in progress.",
+    other: "{count} units are reserved by checkouts in progress.",
+  },
+  "store.product.price": "Price ({symbol})",
+  "store.product.offerPrice": "Offer price ({symbol})",
+  "store.product.onSale": "On sale — customers pay the offer price",
+  "store.product.visible": "Visible in your store",
+  "store.product.photo": "Photo",
+  "store.product.photoFailed": "The photo could not be uploaded. Please try another one.",
+  "store.product.photoRemove": "Remove photo",
+  "store.product.save": "Save product",
+  "store.error.name": "Enter a product name.",
+  "store.error.sku": "Enter a SKU (your stock code for this product).",
+  "store.error.price": "Enter a price above zero.",
+  "store.error.offerPrice": "The offer price must be above zero and below the normal price.",
+  "store.error.saveFailed": "We couldn’t save the product. Please try again.",
+
+  "store.gift.title": "Gift cards",
+  "store.gift.issue": "Issue gift card",
+  "store.gift.col.code": "Code",
+  "store.gift.col.value": "Value",
+  "store.gift.col.balance": "Balance",
+  "store.gift.col.assignedTo": "Assigned to",
+  "store.gift.unclaimed": "Unclaimed",
+  "store.gift.empty": "No gift cards yet. Cards customers buy, or that you issue, are listed here.",
+  "store.gift.history": "History",
+  "store.gift.valuePlaceholder": "Value ({symbol})",
+  "store.gift.assignLabel": "Assign to a client (optional)",
+  "store.gift.noAccount": "No account — in-person use only",
+  "store.gift.generate": "Generate code",
+  "store.gift.notAssigned": "Note: this gift card is not assigned to a client account.",
+  "store.gift.createFailed": "We couldn’t create the gift card. Please try again.",
+  "store.gift.productName": "Digital gift card — {amount}",
+  "store.gift.productDescription": "A digital gift card delivered after secure payment.",
+  "store.gift.historyTitle": "Gift card: {code}",
+  "store.gift.balanceLabel": "Balance:",
+  "store.gift.col.date": "Date",
+  "store.gift.col.description": "Description",
+  "store.gift.col.amount": "Amount",
+  "store.gift.noHistory": "No transaction history found.",
+  "store.gift.limits": "Between {min} and {max}.",
+  "store.gift.willEmail": "We will email the code to this client.",
+  "store.gift.issuedTitle": "Gift card issued",
+  "store.gift.issuedCodeLabel": "The gift card code:",
+  "store.gift.issuedEmailed": "We emailed the code to {email}.",
+  "store.gift.issuedHandOver": "Give this code to the customer. We show it only once.",
+  "store.gift.sellInShop": "Sell this amount in your shop instead",
+  "store.gift.sellAdded": "Added to your shop. Customers can now buy this gift card.",
+  "store.gift.suspend": "Suspend",
+  "store.gift.suspendTitle": "Suspend this gift card?",
+  "store.gift.suspendBody": "The card can no longer be used. Its balance stays on record, and you can turn it back on later.",
+  "store.gift.suspendPaidWarning": "A customer paid for this card and {amount} is left on it. Refund or settle that amount with the customer first.",
+  "store.gift.suspendPaidConfirm": "I have refunded or settled the remaining balance with the customer.",
+  "store.gift.suspendAction": "Suspend card",
+  "store.gift.tx.issued": "Issued",
+  "store.gift.tx.redeemed": "Spent in the shop",
+  "store.gift.tx.redeemedInPerson": "Used in person",
+  "store.gift.tx.refunded": "Returned to the card",
+  "store.gift.tx.adjusted": "Adjusted by Turkan Abla",
+  "store.gift.tx.suspended": "Suspended",
+  "store.gift.tx.reactivated": "Turned back on",
+  "store.gift.tx.other": "Change",
+  "giftRedeem.title": "Redeem a gift card",
+  "giftRedeem.intro": "Enter the gift card code and the amount to take off. You can check the balance first.",
+  "giftRedeem.codeLabel": "Gift card code",
+  "giftRedeem.amountLabel": "Amount to take off",
+  "giftRedeem.check": "Check balance",
+  "giftRedeem.action": "Deduct from card",
+  "giftRedeem.balance": "Balance: {amount}",
+  "giftRedeem.held": "{amount} is held for an order in progress.",
+  "giftRedeem.success": "{amount} taken off. New balance: {balance}.",
+  "giftRedeem.enterAmount": "Enter an amount above zero, with at most two decimals.",
+  "giftRedeem.failed": "That did not work. Please try again.",
+
+  // Stored gift-card status values ("Active"/"Paused"/"Cancelled") - labels only.
+  "giftCardStatus.active": "Active",
+  "giftCardStatus.paused": "Paused",
+  "giftCardStatus.cancelled": "Cancelled",
+
+  // =========================================================================
+  // Special offers  (src/components/OffersManager.tsx)
+  // =========================================================================
+  "offers.title": "Special offers",
+  "offers.intro": "Combine services or gift cards into limited-time offers to attract more clients.",
+  "offers.create": "Create offer",
+  "offers.locked.title": "Special offers are not part of your plan",
+  "offers.locked.plans": "Special offers come with the {plan} plan and above. Upgrade to publish limited-time offers on the offers page.",
+  "offers.locked.cta": "See the {plan} plan",
+  "offers.quotaUsed": "You have published all the offers your plan includes this month. You can publish more next month.",
+  // Offers come with the plan, so this line no longer quotes a listing price -
+  // only the optional {boost}, which is a separate product.
+  "offers.summary": {
+    one: "{count} live offer · included in your plan · feature one for {boost} to pin it to the top of the offers page.",
+    other: "{count} live offers · included in your plan · feature one for {boost} to pin it to the top of the offers page.",
+  },
+  "offers.col.title": "Title",
+  "offers.col.discount": "Discount",
+  "offers.col.expires": "Expires",
+  "offers.col.sold": "Sold",
+  "offers.col.actions": "Actions",
+  "offers.flashBadge": "Flash",
+  "offers.giftCardValue": "{amount} gift card",
+  "offers.packageSummary": "{count}× {service}",
+  "offers.sessionsFallback": "sessions",
+  "offers.bundled": { one: "1 service bundled", other: "{count} services bundled" },
+  "offers.notPublished": "Not published",
+  "offers.daysLeft": { one: "1 day left", other: "{count} days left" },
+  "offers.ended": "Ended",
+  "offers.publishNow": "Publish",
+  "offers.publishing": "Publishing…",
+  "offers.relist": "List again",
+  "offers.renew": "Extend",
+  "offers.renewHint": "Adds another full run to this offer, on top of the time it has left.",
+  "offers.featuredUntil": "Featured until {date}",
+  "offers.featured": "Featured",
+  "offers.feature": "Feature",
+  "offers.featurePriced": "Feature · {price}",
+  "offers.opening": "Opening…",
+  "offers.empty": "No live special offers. Create one to appear on the offers page.",
+
+  "offers.modal.create": "Create special offer",
+  "offers.modal.edit": "Edit offer",
+  "offers.step.type": "Offer type",
+  "offers.step.details": "Details",
+  "offers.step.pricing": "Pricing and schedule",
+  "offers.step.review": "Review",
+  "offers.type.question": "What kind of offer would you like to create?",
+  "offers.type.services.title": "Bundle services",
+  "offers.type.services.text": "Combine two or more services into one discounted package.",
+  "offers.type.package.title": "Session package",
+  "offers.type.package.text":
+    "Sell a bundle of sessions for a single service, redeemed one at a time.",
+  "offers.type.giftcard.title": "Gift card",
+  "offers.type.giftcard.text": "Prepaid credit that customers buy and spend at your salon.",
+  "offers.field.title": "Offer title",
+  "offers.field.titlePlaceholder": "e.g. Summer Balayage Special",
+  "offers.field.titlePlaceholderGift": "e.g. {symbol}100 gift card special",
+  "offers.field.description": "Description",
+  "offers.field.descriptionPlaceholder": "Details about the offer…",
+  "offers.photo.label": "Offer photo",
+  "offers.photo.hint":
+    "Optional. A photo helps your offer stand out. If you skip this, we’ll use your business header image.",
+  "offers.photo.alt": "Offer preview",
+  "offers.photo.uploading": "Uploading…",
+  "offers.photo.replace": "Replace photo",
+  "offers.photo.upload": "Upload photo",
+  "offers.photo.remove": "Remove photo",
+  "offers.photo.failed": "We couldn’t upload that image. Please try again.",
+  "offers.bundle.label": "Services in this bundle",
+  "offers.bundle.noServices":
+    "Your catalogue is empty. Add services in the Services tab, or type them in below.",
+  "offers.package.noServices":
+    "Your catalogue is empty. Add a service in the Services tab, or type one in below.",
+  "offers.serviceNamePlaceholder": "Service name",
+  "offers.addAnother": "Add another service",
+  "offers.package.label": "Session package",
+  "offers.package.hint":
+    "Sell a bundle of sessions for a single service. Each redemption uses one session until none are left.",
+  "offers.package.perSession": "{symbol} per session",
+  "offers.package.sessions": "Number of sessions",
+  "offers.giftValue": "Gift card value ({symbol})",
+  "offers.giftValuePlaceholder": "e.g. 100",
+  "offers.originalPrice": "Original price ({symbol})",
+  "offers.discountedPrice": "Discounted price ({symbol})",
+  "offers.saves": "The customer saves {amount} ({percent}% off)",
+  // Was "Discounted price should be lower than the real cost." - "real cost"
+  // reads as what the salon paid, which is not what this compares.
+  "offers.priceTooHigh": "The discounted price must be lower than the original price.",
+  "offers.flashSale": "Flash sale",
+  "offers.flashSaleHint": "A short-notice offer for filling quiet slots.",
+  // {days} is the PLAN's run length - 7 on Small, 30 on Big - so this sentence
+  // must never hardcode a week.
+  "offers.runsFor":
+    "Your offer goes live the moment you publish it and stays on the offers page for {days} days. It is included in your plan, and you can extend it at any time.",
+  "offers.quantity": "Vouchers available (leave blank for unlimited)",
+  "offers.quantityPlaceholder": "Unlimited",
+  "offers.untitled": "Untitled offer",
+  "offers.noServicesAdded": "No services added",
+  "offers.savePercent": "Save {percent}%",
+  "offers.reviewMeta": "Goes live as soon as you publish · {availability}",
+  "offers.unlimited": "Unlimited",
+  "offers.available": "{count} available",
+  "offers.reviewNote":
+    "Please check the details above. Publishing puts your offer straight onto the offers page. It is included in your plan, so there is nothing to pay.",
+  "offers.saveChanges": "Save changes",
+  "offers.publish": "Publish offer",
+  "offers.error.title": "Enter a title for the offer.",
+  "offers.error.description": "Add a short description.",
+  "offers.error.giftValue": "Enter a gift card value.",
+  "offers.error.package": "Choose a service and enter a price for the package.",
+  "offers.error.services": "Add at least one service with a price.",
+  "offers.error.discountedPrice": "Set a discounted price.",
+  "offers.error.minPrice": "The discounted price must be at least {min}.",
+  "offers.error.quantity": "Enter how many are available as a whole number of 1 or more, or leave it empty for no limit.",
+  "offers.error.imageUpload": "Upload the photo here. Links to photos on other websites are not accepted.",
+  "offers.error.unknownService": "\"{service}\" is not one of your active services. Choose it from your list.",
+  "offers.error.signedOut": "Please sign in again.",
+  "offers.error.saveFailed": "We couldn’t save the special offer. Please try again.",
+  "offers.error.deleteFailed": "We couldn’t delete the special offer. Please try again.",
+  "offers.error.checkoutFailed": "We couldn’t start checkout. Please try again.",
+  "offers.error.apiSaveFailed": "We couldn’t save the offer. Please try again.",
+
+  // =========================================================================
+  // Discount codes  (src/components/DiscountsManager.tsx)
+  // =========================================================================
+  "discount.title": "Discount codes",
+  "discount.intro":
+    "Create codes customers can use when booking or shopping. You decide what each code applies to and which team members can accept it.",
+  "discount.create": "Create code",
+  "discount.empty.title": "No discount codes yet",
+  "discount.empty.body": "A welcome code such as WELCOME10 can help win your first bookings.",
+  "discount.col.code": "Code",
+  "discount.col.discount": "Discount",
+  "discount.col.worksOn": "Works on",
+  "discount.col.used": "Used",
+  "discount.col.status": "Status",
+  "discount.col.actions": "Actions",
+  "discount.percentOff": "{value}% off",
+  "discount.amountOff": "{amount} off",
+  "discount.scope.everything": "Everything",
+  "discount.scope.services": { one: "1 service", other: "{count} services" },
+  "discount.scope.products": { one: "1 product", other: "{count} products" },
+  "discount.scope.optedOut": {
+    one: "1 team member opted out",
+    other: "{count} team members opted out",
+  },
+  "discount.deactivate": "Deactivate",
+  "discount.modal.new": "New discount code",
+  "discount.modal.edit": "Edit code",
+  "discount.field.code": "Code",
+  "discount.field.status": "Status",
+  "discount.field.type": "Type",
+  "discount.field.percentOff": "Percentage off",
+  "discount.field.amountOff": "Amount off ({symbol})",
+  "discount.field.minimumSpend": "Minimum spend ({symbol}, optional)",
+  "discount.field.expires": "Expires (optional)",
+  "discount.field.totalUses": "Total uses (optional)",
+  "discount.field.perCustomer": "Uses per customer (optional)",
+  "discount.worksOn": "Works on",
+  "discount.scope.onlyPicked": "Only what I pick",
+  "discount.services": "Services",
+  "discount.products": "Products",
+  "discount.scope.addFirst": "Add services or products first, then pick what this code applies to.",
+  "discount.staff.title": "Team members who do not accept this code",
+  "discount.staff.hint": "Every team member accepts the code unless you tick them here.",
+  "discount.save": "Save code",
+  "discount.itemName": "code {code}",
+  "discount.error.invalid": "Enter a code and a valid amount. A percentage cannot exceed 100.",
+  "discount.error.saveFailed": "We couldn’t save the discount code. Please try again.",
+  "discount.error.deactivateFailed": "We couldn’t deactivate the code. Please try again.",
+
+  // Stored discount status and type values - labels only.
+  "discountStatus.active": "Active",
+  "discountStatus.paused": "Paused",
+  "discountStatus.cancelled": "Cancelled",
+  "discountStatus.expired": "Expired",
+  "discount.expiresOn": "Ends {date}",
+  "discount.error.pastExpiry": "The end date has already passed. Choose a later date, or leave it empty for no end date.",
+  "discountType.percentage": "Percentage off",
+  "discountType.fixed": "Fixed amount off",
+
+  // =========================================================================
+  // Order desk  (src/components/BusinessOrders.tsx)
+  // =========================================================================
+  "orders.title": "Orders",
+  "orders.intro": "Product and gift-card orders. Cancelling an order returns its stock.",
+  "orders.searchPlaceholder": "Search by customer, SKU or order…",
+  "orders.filter.all": "All",
+  "orders.filter.needsAction": "Needs action",
+  "orders.empty": "No orders yet.",
+  "orders.emptyFiltered": "No orders match this view.",
+  "orders.loadFailed": "We couldn’t load orders. Please try again.",
+  "orders.updateFailed": "We couldn’t update the order. Please try again.",
+  "orders.customerFallback": "Customer",
+  "orders.noContact": "No contact details on file",
+  "orders.statusAria": "Status for order {id}",
+  "orders.cancelAction": "Cancel order…",
+  "orders.col.item": "Item",
+  "orders.col.sku": "SKU",
+  "orders.col.unit": "Unit",
+  "orders.col.qty": "Qty",
+  "orders.col.total": "Total",
+  "orders.giftFor": "Gift for {name} ({email})",
+  "orders.giftMessage": "— “{message}”",
+  "orders.recipientFallback": "the recipient",
+  "orders.subtotal": "Subtotal {amount}",
+  "orders.discount": "Discount −{amount}",
+  "orders.shipping": "Shipping {amount}",
+  "orders.cancel.title": "Cancel this order?",
+  "orders.cancel.message":
+    "The stock will be returned and the cancellation cannot be undone. If the customer has already paid, issue the refund from your Stripe dashboard.",
+  "orders.cancel.confirm": "Cancel order",
+  "orders.cancel.keep": "Keep order",
+
+  // Stored payment status values - labels only. Replaces the raw enum that
+  // used to be printed with its underscore swapped for a space.
+  "paymentStatus.pending": "Pending",
+  "paymentStatus.paid": "Paid",
+  "paymentStatus.failed": "Failed",
+  "paymentStatus.expired": "Expired",
+  "paymentStatus.not_required": "Not required",
+
+  // Stored fulfilment method values - labels only.
+  "fulfilment.collection": "Collection",
+  "fulfilment.shipping": "Shipping",
+  "fulfilment.digital": "Digital",
+
+  // =========================================================================
+  // Voucher redemption  (VoucherRedemption.tsx + src/lib/vouchers.ts)
+  // =========================================================================
+  "redeem.title": "Redeem a voucher",
+  "redeem.intro": "Enter the code the customer shows you to mark their voucher as redeemed.",
+  "redeem.placeholder": "TA-XXXX-XXXX",
+  "redeem.action": "Redeem",
+  "redeem.success": "Redeemed: {title}",
+  "redeem.paid": "{amount} paid",
+  "redeem.sessions": "{remaining} of {total} sessions remaining",
+  "redeem.packageUsed": "package fully used",
+  "voucherLib.notFound": "No voucher found with that code for your business.",
+  "voucherLib.alreadyRedeemed": "This voucher was already redeemed on {date}.",
+  "voucherLib.expired": "This voucher has expired.",
+
+  // =========================================================================
+  // Partner offers  (src/components/PartnerOffers.tsx)
+  // =========================================================================
+  "partner.title": "Partner offers",
+  "partner.intro":
+    "Selected services from our partners to help you run and grow your business: printing, websites, marketing and more.",
+  "partner.empty.title": "No partner services yet",
+  "partner.empty.body":
+    "Partner services such as printing, web design and marketing support will appear here once they are available.",
+  "partner.learnMore": "Learn more",
+
+  // =========================================================================
+  // Growth and channels  (src/components/GrowthChannels.tsx)
+  // =========================================================================
+  "growth.title": "Growth",
+  "growth.intro":
+    "Your own booking link, a widget for your website, and a breakdown of where your bookings come from.",
+  "growth.link.title": "Your booking link",
+  "growth.link.intro": "Share this link or QR code anywhere: your Instagram bio, business cards, a receipt. Bookings made through it show as “Direct link” below. Like every booking, they carry no commission.",
+  "growth.link.notLiveYet": "This link works once your page is live. Until then, opening it shows only you a preview; customers cannot see it yet.",
+  "growth.link.field": "Shareable link",
+  "growth.qr.alt": "Booking link QR code",
+  "growth.qr.download": "Download QR",
+  "growth.widget.title": "Website widget",
+  "growth.widget.intro":
+    "Paste this code into your own website to add a “Book now” widget. Bookings made through it show as “Website widget” below.",
+  "growth.widget.field": "Embed code",
+  "growth.embedTitle": "Book an appointment",
+  "growth.channels.title": "Where bookings come from",
+  "growth.channels.share": "{percent}% of bookings · {revenue}",
+  "growth.channels.empty":
+    "No bookings yet. Once customers start booking, you will see here where they come from.",
+  "growth.acquisition.title": "Customer acquisition",
+  "growth.acquisition.new": "New customers",
+  "growth.acquisition.returning": "Returning customers",
+  "growth.acquisition.retention": "Retention rate",
+  // The percent SIGN moves in Turkish ("%75"), so the figure is a message, not
+  // a number with a literal "%" appended in JSX.
+  "growth.acquisition.retentionValue": "{percent}%",
+
+  // Stored booking channel ids - labels only.
+  "channel.marketplace": "Marketplace",
+  "channel.widget": "Website widget",
+  "channel.direct": "Direct link",
+
+  // =========================================================================
+  // Mailing-list blast  (src/components/EmailBlastCard.tsx)
+  // =========================================================================
+  "blast.title": "Email the Turkan Abla mailing list",
+  "blast.channelEmail": "Email",
+  "blast.channelSms": "SMS campaign",
+  "blast.smsIntro":
+    "Send a text to your own customers who have agreed to SMS marketing. It costs 1 SMS credit per recipient, taken when the campaign is sent after a quick review.",
+  "blast.smsSegment": "Audience",
+  "blast.segment.all": "All opted-in customers",
+  "blast.segment.new": "New (no completed visit yet)",
+  "blast.segment.loyal": "Loyal (5+ visits)",
+  "blast.segment.lapsed": "Lapsed (no visit in 60 days)",
+  "blast.segment.high_spender": "High spenders (\u00a3300+)",
+  "blast.segment.birthday_soon": "Birthday in the next 30 days",
+  "blast.smsMessage": "Text message",
+  "blast.smsPlaceholder": "This week only: 20% off blow-dries. Book your spot.",
+  "blast.smsSuffixNote": "Your business name and an opt-out line are added to every text.",
+  "blast.smsSubmit": "Submit for review",
+  "blast.smsSubmitted": "Your SMS campaign is in review. Once approved it goes to {count} customers.",
+  "blast.intro":
+    "Put your offer in front of every Turkan Abla customer who has opted in, for {price} per send. Every campaign is reviewed before it goes out, arrives in the Turkan Abla design, and links directly to your profile.",
+  "blast.sentTo": { one: "Sent to 1 customer", other: "Sent to {total} customers" },
+  "blast.reviewTime": "Usually reviewed within one business day",
+  "blast.inProgress":
+    "You have a campaign in progress. You can start the next one once it has been sent or reviewed.",
+  "blast.subject": "Subject",
+  "blast.subjectPlaceholder": "e.g. 20% off balayage this month",
+  "blast.message": "Message",
+  "blast.messagePlaceholder":
+    "Tell customers what you’re offering, when it runs and why they should book. Plain text is all we need; we handle the design.",
+  "blast.opening": "Opening checkout…",
+  "blast.submit": "Review and pay {price}",
+  "blast.error.reachFailed": "We couldn’t load your campaigns. Please try again.",
+  "blast.error.startFailed": "We couldn’t start the campaign. Please try again.",
+
+  // Stored campaign status values - labels only.
+  "campaignStatus.pending_payment": "Awaiting payment",
+  "campaignStatus.pending_approval": "In review",
+  "campaignStatus.approved": "Approved — sending soon",
+  "campaignStatus.rejected": "Rejected",
+  "campaignStatus.sent": "Sent",
+  "campaignStatus.failed": "Failed",
+
+  // =========================================================================
+  // Paid placement  (src/components/SearchPlacementPanel.tsx)
+  // =========================================================================
+  "placement.search.title": "Priority search placement",
+  "placement.search.intro": "Rank above standard listings when customers search.",
+  "placement.search.activeWeekly": "Active — billed weekly",
+  "placement.search.activeMonthly": "Active — billed monthly",
+  "placement.search.renews": "Renews {date}.",
+  "placement.search.cancel": "Cancel placement",
+  "placement.search.cancelling": "Cancelling…",
+  // The quoted label must be byte-identical to home.ts "listing.promoted",
+  // the badge the customer actually sees on a listing.
+  "placement.search.pitch":
+    "Your listing appears above non-promoted businesses and is labelled “Sponsored”. You can cancel at any time.",
+  "placement.weekly": "Weekly",
+  "placement.weeklyPriced": "Weekly · {price} a week",
+  "placement.monthly": "Monthly",
+  "placement.monthlyPriced": "Monthly · {price} a month",
+  "placement.opening": "Opening…",
+
+  // =========================================================================
+  // Featured slots  (src/components/FeaturedSlotsCard.tsx, growth tab)
+  // Fixed supply is the entire pitch: the copy persuades with specifics
+  // (first thing visitors see, only 6 places, profile visits) - never hype.
+  // {left} is cap - taken, computed in the component.
+  // =========================================================================
+  "placement.featured.title": "Get featured",
+  "placement.featured.intro":
+    "There are a limited number of paid places. When they are all taken, a place becomes free again when someone’s run ends.",
+  "placement.homepage.title": "Homepage",
+  "placement.homepage.benefit":
+    "One of 6 places on the homepage, the first thing every visitor sees.",
+  "placement.liveUntil": "Live until {date}",
+  "placement.category.title": "Top of a category",
+  "placement.category.benefit":
+    "One of 4 places at the top of your category, shown before every other listing when customers browse it.",
+  "placement.category.liveUntil": "{category} until {date}",
+  "placement.category.fallback": "Category",
+  "placement.category.noCategories": "Add services to your listing to choose a category.",
+  "placement.slotsLeft": "{taken} of {cap} slots taken",
+  "placement.slotsFew": "Only {left} left right now.",
+  "placement.slotsFull": "All slots are taken. They free up as current placements end.",
+  "placement.weekPriced": "7 days · {price}",
+  "placement.monthPriced": "30 days · {price}",
+  "placement.slotLive": "Your featured slot is live.",
+  "placement.refunded":
+    "The last slot went to another business moments before your payment, so it has been refunded in full. It usually arrives back within a few days.",
+  "placement.cancelled": "Priority placement will end when the current paid period finishes.",
+  "placement.error.checkout": "We couldn’t start checkout. Please try again.",
+  "placement.error.cancel": "We couldn’t cancel. Please try again.",
+} as const;
+
+const tr: TrOf<typeof en> = {
+  // ---- shared
+  "error.signInAgain": "Lütfen tekrar giriş yapın.",
+  "error.changeNotSaved": "Değişiklik kaydedilemedi. Lütfen tekrar deneyin.",
+
+  // ---- hizmet listesi
+  "service.title": "Hizmet listesi",
+  "service.intro":
+    "Sunduğunuz her hizmeti fiyatı ve süresiyle birlikte ekleyin. Randevular, fırsatlar ve herkese açık profiliniz bu listeyi temel alır. Aşağıdaki alanları doldurun, ardından her hizmeti verebilecek çalışanları belirleyin.",
+  "service.field.category": "Kategori",
+  "service.field.categoryPlaceholder": "Seçin…",
+  "service.field.name": "Hizmet adı",
+  "service.field.namePlaceholder": "örn. Kesim ve fön",
+  "service.field.duration": "Süre (dk)",
+  "service.field.price": "Fiyat ({symbol})",
+  "service.field.free": "Bu hizmet ücretsiz",
+  "service.error.price": "35 veya 35,50 gibi bir fiyat girin.",
+  "service.error.zeroPrice": "0’dan yüksek bir fiyat girin ya da “Bu hizmet ücretsiz” seçeneğini işaretleyin.",
+  "service.error.duration": "{min} ile {max} dakika arasında bir süre girin.",
+  "service.error.name": "Hizmete bir ad verin.",
+  "service.error.category": "Bir kategori seçin.",
+  "service.action.add": "Hizmet ekle",
+  "service.action.update": "Güncelle",
+  // The options include "Online", which is not a place, and the English asks
+  // HOW the service is delivered - "nerede" (where) narrowed it wrongly.
+  "service.delivery.question": "Bu hizmeti nasıl veriyorsunuz?",
+  // Not every business on the platform is a salon (tattoo studios, personal
+  // trainers, clinics), and the English is the neutral "At my location".
+  "service.delivery.physical": "Kendi işletmemde",
+  "service.delivery.mobile": "Müşterinin adresine gidiyorum",
+  "service.delivery.online": "Çevrimiçi",
+  "service.field.leadTime": "En az ön bildirim süresi (saat)",
+  "service.field.leadTimeHint": "Müşterilerin en az ne kadar önceden randevu alması gerektiği.",
+  "service.staff.assign": "Çalışan ata",
+  "service.staff.assignCount": "Çalışan ata ({count})",
+  "service.staff.none": "Henüz çalışanınız yok, bu hizmeti siz veriyorsunuz. İşi paylaşmak için çalışan ekleyin.",
+  "service.staff.anyHint": "Boş bırakırsanız bu hizmeti tüm çalışanlar verebilir.",
+  "service.deposit.label": "Randevuda alınan kapora (isteğe bağlı)",
+  "service.deposit.needsCards": "Kapora için kartla ödeme gerekir. Siz yalnızca nakit alıyorsunuz.",
+  "service.deposit.needsCardsLink": "Kartla ödemeyi açın",
+  "service.deposit.none": "Kapora yok",
+  "service.deposit.percent": "Fiyatın yüzdesi",
+  "service.deposit.fixed": "Sabit tutar",
+  "service.deposit.preview": "Müşteri şimdi {deposit}, randevuda {balance} öder.",
+  "service.deposit.cashBalance": "Müşteriler kalan tutarı randevuda nakit ödeyebilsin.",
+  "service.deposit.cashBalanceLocked": "Yalnızca ücretli planlar",
+  "service.card.minutes": { one: "1 dk", other: "{count} dk" },
+  "service.card.staff": "Çalışanlar: {names}",
+  "service.card.anyStaff": "Tüm çalışanlar verebilir",
+  "service.card.deposit": "Randevuda {amount} kapora",
+  "service.card.active": "Yayında",
+  "service.card.inactive": "Yayında değil",
+  "service.action.activate": "Yayına al",
+  "service.action.deactivate": "Yayından kaldır",
+  "service.empty.title": "Henüz hizmet yok",
+  "service.empty.body":
+    "En az bir hizmet eklemeden müşteriler sizden randevu alamaz. Yukarıdaki formu kullanın: başlamak için bir kategori, bir ad, süre ve fiyat yeterlidir.",
+  "service.saved.updated": "{name} güncellendi.",
+  "service.saved.added": "{name} hizmet listenize eklendi. Müşteriler hemen randevu alabilir.",
+  "service.saved.addedNotLive": "{name} hizmet listenize eklendi. Sayfanız yayına girer girmez müşteriler randevu alabilir.",
+  "service.error.saveFailed": "Hizmet kaydedilemedi. Lütfen tekrar deneyin.",
+  "service.error.updateFailed": "Hizmet güncellenemedi. Lütfen tekrar deneyin.",
+
+  // ---- mağaza
+  "store.products.title": "Ürünler",
+  "store.products.intro": "Stok, ödeme sırasında ayrılır ve sipariş ödendiğinde düşülür.",
+  "store.products.add": "Ürün ekle",
+  "store.col.product": "Ürün",
+  "store.col.sku": "Stok kodu",
+  "store.col.price": "Fiyat",
+  "store.col.inStock": "Stokta",
+  "store.col.status": "Durum",
+  "store.col.actions": "İşlemler",
+  "store.products.empty": "Henüz ürün yok. İlk satış ürününüzü ekleyin.",
+  "store.reserved": { one: "(1 adet ayrıldı)", other: "({count} adet ayrıldı)" },
+  "store.low": "Az kaldı",
+  "store.status.hidden": "Gizli",
+  "store.status.soldOut": "Tükendi",
+  "store.status.sale": "İndirimde",
+  "store.status.live": "Yayında",
+
+  "store.product.new": "Yeni ürün",
+  "store.product.edit": "Ürünü düzenle",
+  "store.product.name": "Ad",
+  "store.product.namePlaceholder": "örn. Onarıcı ipek şampuan 250 ml",
+  "store.product.description": "Açıklama",
+  "store.product.descriptionPlaceholder": "Ne işe yaradığı ve kimler için uygun olduğu",
+  "store.product.skuPlaceholder": "örn. SHAM-250",
+  "store.product.units": "Stok adedi",
+  "store.product.reservedNote": {
+    one: "Devam eden bir ödeme için 1 adet ayrılmış durumda.",
+    other: "Devam eden ödemeler için {count} adet ayrılmış durumda.",
+  },
+  "store.product.price": "Fiyat ({symbol})",
+  "store.product.offerPrice": "İndirimli fiyat ({symbol})",
+  "store.product.onSale": "İndirimde — müşteriler indirimli fiyatı öder",
+  "store.product.visible": "Mağazanızda görünsün",
+  "store.product.photo": "Fotoğraf",
+  "store.product.photoFailed": "Fotoğraf yüklenemedi. Lütfen başka bir fotoğraf deneyin.",
+  "store.product.photoRemove": "Fotoğrafı kaldır",
+  "store.product.save": "Ürünü kaydet",
+  "store.error.name": "Bir ürün adı girin.",
+  "store.error.sku": "Bir stok kodu (SKU) girin.",
+  "store.error.price": "Sıfırdan büyük bir fiyat girin.",
+  "store.error.offerPrice": "İndirimli fiyat sıfırdan büyük ve normal fiyattan düşük olmalıdır.",
+  "store.error.saveFailed": "Ürün kaydedilemedi. Lütfen tekrar deneyin.",
+
+  "store.gift.title": "Hediye kartları",
+  // "çıkar" also reads as "take out / remove" on a button; "oluştur" is
+  // unambiguous and matches "Kod oluştur" below.
+  "store.gift.issue": "Hediye kartı oluştur",
+  "store.gift.col.code": "Kod",
+  "store.gift.col.value": "Tutar",
+  "store.gift.col.balance": "Bakiye",
+  "store.gift.col.assignedTo": "Tanımlı hesap",
+  // Sits in the "Tanımlı hesap" column, so it echoes that column's word rather
+  // than the stilted "Sahiplenilmedi".
+  "store.gift.unclaimed": "Tanımlı değil",
+  "store.gift.empty": "Henüz hediye kartı yok. Müşterilerin satın aldığı ya da sizin düzenlediğiniz kartlar burada listelenir.",
+  "store.gift.history": "Geçmiş",
+  "store.gift.valuePlaceholder": "Tutar ({symbol})",
+  "store.gift.assignLabel": "Bir müşteriye tanımlayın (isteğe bağlı)",
+  // Tattoo studios, clinics and personal trainers use this too, so "salon" is
+  // the wrong noun here - the agreed adverb for "on the premises" is "yerinde".
+  "store.gift.noAccount": "Hesap yok — yalnızca yerinde kullanım",
+  "store.gift.generate": "Kod oluştur",
+  "store.gift.notAssigned": "Not: bu hediye kartı hiçbir müşteri hesabına tanımlı değil.",
+  "store.gift.createFailed": "Hediye kartı oluşturulamadı. Lütfen tekrar deneyin.",
+  "store.gift.productName": "Dijital hediye kartı — {amount}",
+  "store.gift.productDescription": "Güvenli ödemenin ardından teslim edilen dijital hediye kartı.",
+  "store.gift.historyTitle": "Hediye kartı: {code}",
+  "store.gift.balanceLabel": "Bakiye:",
+  "store.gift.col.date": "Tarih",
+  "store.gift.col.description": "Açıklama",
+  "store.gift.col.amount": "Tutar",
+  "store.gift.noHistory": "İşlem geçmişi bulunamadı.",
+  "store.gift.limits": "{min} ile {max} arasında bir tutar girin.",
+  "store.gift.willEmail": "Kodu bu müşteriye e-postayla göndereceğiz.",
+  "store.gift.issuedTitle": "Hediye kartı oluşturuldu",
+  "store.gift.issuedCodeLabel": "Hediye kartı kodu:",
+  "store.gift.issuedEmailed": "Kodu {email} adresine e-postayla gönderdik.",
+  "store.gift.issuedHandOver": "Bu kodu müşteriye verin. Kodu yalnızca bir kez gösteriyoruz.",
+  "store.gift.sellInShop": "Bunun yerine bu tutarı mağazanızda satışa çıkarın",
+  "store.gift.sellAdded": "Mağazanıza eklendi. Müşteriler artık bu hediye kartını satın alabilir.",
+  "store.gift.suspend": "Askıya al",
+  "store.gift.suspendTitle": "Bu hediye kartı askıya alınsın mı?",
+  "store.gift.suspendBody": "Kart artık kullanılamaz. Bakiyesi kayıtlı kalır ve kartı daha sonra yeniden açabilirsiniz.",
+  "store.gift.suspendPaidWarning": "Bu kart için bir müşteri ödeme yaptı ve kartta {amount} kaldı. Önce bu tutarı müşteriye iade edin ya da müşteriyle anlaşın.",
+  "store.gift.suspendPaidConfirm": "Kalan bakiyeyi müşteriye iade ettim ya da müşteriyle anlaştım.",
+  "store.gift.suspendAction": "Kartı askıya al",
+  "store.gift.tx.issued": "Oluşturuldu",
+  "store.gift.tx.redeemed": "Mağazada kullanıldı",
+  "store.gift.tx.redeemedInPerson": "İşletmede kullanıldı",
+  "store.gift.tx.refunded": "Karta iade edildi",
+  "store.gift.tx.adjusted": "Turkan Abla tarafından düzenlendi",
+  "store.gift.tx.suspended": "Askıya alındı",
+  "store.gift.tx.reactivated": "Yeniden açıldı",
+  "store.gift.tx.other": "Değişiklik",
+  "giftRedeem.title": "Hediye kartı kullanımı",
+  "giftRedeem.intro": "Hediye kartı kodunu ve karttan düşülecek tutarı girin. İsterseniz önce bakiyeye bakabilirsiniz.",
+  "giftRedeem.codeLabel": "Hediye kartı kodu",
+  "giftRedeem.amountLabel": "Düşülecek tutar",
+  "giftRedeem.check": "Bakiyeye bak",
+  "giftRedeem.action": "Karttan düş",
+  "giftRedeem.balance": "Bakiye: {amount}",
+  "giftRedeem.held": "{amount} tutarı devam eden bir sipariş için ayrıldı.",
+  "giftRedeem.success": "{amount} düşüldü. Yeni bakiye: {balance}.",
+  "giftRedeem.enterAmount": "Sıfırdan büyük, en fazla iki ondalıklı bir tutar girin.",
+  "giftRedeem.failed": "İşlem tamamlanamadı. Lütfen tekrar deneyin.",
+
+  "giftCardStatus.active": "Geçerli",
+  "giftCardStatus.paused": "Duraklatıldı",
+  "giftCardStatus.cancelled": "İptal edildi",
+
+  // ---- özel fırsatlar
+  "offers.title": "Özel fırsatlar",
+  "offers.intro":
+    "Hizmetleri ya da hediye kartlarını süreli fırsatlarda birleştirerek daha çok müşteri çekin.",
+  "offers.create": "Fırsat oluştur",
+  "offers.locked.title": "Özel fırsatlar planınıza dahil değil",
+  "offers.locked.plans": "Özel fırsatlar {plan} planı ve üzerindeki planlarda sunulur. Fırsatlar sayfasında süreli fırsat yayınlamak için planınızı yükseltin.",
+  "offers.locked.cta": "{plan} planını inceleyin",
+  "offers.quotaUsed": "Planınızın bu ay için içerdiği tüm fırsatları yayınladınız. Gelecek ay yenilerini yayınlayabilirsiniz.",
+  // {boost} is a price, so it takes the fixed word "karşılığında" - never a case
+  // suffix on the placeholder itself.
+  "offers.summary": {
+    one: "{count} fırsat yayında · planınıza dahil · fırsatlar sayfasının en üstüne sabitlemek için {boost} karşılığında öne çıkarabilirsiniz.",
+    other:
+      "{count} fırsat yayında · planınıza dahil · fırsatlar sayfasının en üstüne sabitlemek için {boost} karşılığında öne çıkarabilirsiniz.",
+  },
+  "offers.col.title": "Başlık",
+  "offers.col.discount": "İndirim",
+  "offers.col.expires": "Bitiş",
+  "offers.col.sold": "Satılan",
+  "offers.col.actions": "İşlemler",
+  "offers.flashBadge": "Flaş",
+  "offers.giftCardValue": "{amount} hediye kartı",
+  "offers.packageSummary": "{count}× {service}",
+  "offers.sessionsFallback": "seans",
+  "offers.bundled": { one: "1 hizmet bir arada", other: "{count} hizmet bir arada" },
+  "offers.notPublished": "Yayınlanmadı",
+  "offers.daysLeft": { one: "1 gün kaldı", other: "{count} gün kaldı" },
+  "offers.ended": "Sona erdi",
+  // Button labels in this namespace are bare imperatives ("Satın al", "Yayınla",
+  // "Kod oluştur"), matching common.ts.
+  "offers.publishNow": "Yayınla",
+  "offers.publishing": "Yayınlanıyor…",
+  "offers.relist": "Yeniden yayınla",
+  "offers.renew": "Uzat",
+  "offers.renewHint": "Kalan sürenin üzerine bir tam yayın süresi daha ekler.",
+  "offers.featuredUntil": "{date} tarihine kadar öne çıkarılıyor",
+  "offers.featured": "Öne çıkarıldı",
+  "offers.feature": "Öne çıkar",
+  "offers.featurePriced": "Öne çıkar · {price}",
+  "offers.opening": "Açılıyor…",
+  "offers.empty": "Yayında özel fırsat yok. Fırsatlar sayfasında yer almak için bir fırsat oluşturun.",
+
+  "offers.modal.create": "Özel fırsat oluştur",
+  "offers.modal.edit": "Fırsatı düzenle",
+  "offers.step.type": "Fırsat türü",
+  "offers.step.details": "Ayrıntılar",
+  "offers.step.pricing": "Fiyat ve süre",
+  "offers.step.review": "Gözden geçirme",
+  "offers.type.question": "Nasıl bir fırsat oluşturmak istersiniz?",
+  "offers.type.services.title": "Hizmet paketi",
+  "offers.type.services.text": "İki ya da daha fazla hizmeti tek bir indirimli pakette birleştirin.",
+  "offers.type.package.title": "Seans paketi",
+  // "satın" is the imperative of "satmak" (to sell), but every Turkish reader
+  // parses it as the first half of "satın al" (to BUY) - the exact opposite of
+  // what this says. "satışa sunun" cannot be misread.
+  "offers.type.package.text":
+    "Tek bir hizmet için seans paketi satışa sunun; her kullanımda bir seans düşülür.",
+  "offers.type.giftcard.title": "Hediye kartı",
+  "offers.type.giftcard.text": "Müşterilerin satın alıp salonunuzda kullandığı ön ödemeli bakiye.",
+  "offers.field.title": "Fırsat başlığı",
+  "offers.field.titlePlaceholder": "örn. Yaza özel balyaj",
+  "offers.field.titlePlaceholderGift": "örn. {symbol}100 hediye kartı fırsatı",
+  "offers.field.description": "Açıklama",
+  "offers.field.descriptionPlaceholder": "Fırsatın ayrıntıları…",
+  "offers.photo.label": "Fırsat fotoğrafı",
+  "offers.photo.hint": "İsteğe bağlı. Fotoğraf, fırsatınızın öne çıkmasına yardımcı olur. Fotoğraf eklemezseniz işletme kapak görselinizi kullanırız.",
+  "offers.photo.alt": "Fırsat önizlemesi",
+  "offers.photo.uploading": "Yükleniyor…",
+  "offers.photo.replace": "Fotoğrafı değiştir",
+  "offers.photo.upload": "Fotoğraf yükle",
+  "offers.photo.remove": "Fotoğrafı kaldır",
+  "offers.photo.failed": "Bu görsel yüklenemedi. Lütfen tekrar deneyin.",
+  "offers.bundle.label": "Pakete dahil hizmetler",
+  "offers.bundle.noServices":
+    "Hizmet listeniz henüz boş. Hizmetler sekmesinden hizmet ekleyebilir ya da aşağıya yazabilirsiniz.",
+  "offers.package.noServices":
+    "Hizmet listeniz henüz boş. Hizmetler sekmesinden bir hizmet ekleyebilir ya da aşağıya yazabilirsiniz.",
+  "offers.serviceNamePlaceholder": "Hizmet adı",
+  "offers.addAnother": "Başka hizmet ekle",
+  "offers.package.label": "Seans paketi",
+  "offers.package.hint":
+    "Tek bir hizmet için seans paketi satışa sunun. Paketteki seanslar bitene kadar her kullanımda bir seans düşülür.",
+  "offers.package.perSession": "Seans başına {symbol}",
+  "offers.package.sessions": "Seans sayısı",
+  "offers.giftValue": "Hediye kartı tutarı ({symbol})",
+  "offers.giftValuePlaceholder": "örn. 100",
+  "offers.originalPrice": "Normal fiyat ({symbol})",
+  "offers.discountedPrice": "İndirimli fiyat ({symbol})",
+  // "kazanır" is "earns/wins" - the customer is not being paid, they are paying
+  // less. "tasarruf eder" is the verb Turkish retail actually uses.
+  "offers.saves": "Müşteri {amount} tasarruf eder (%{percent} indirim)",
+  "offers.priceTooHigh": "İndirimli fiyat, normal fiyattan düşük olmalıdır.",
+  "offers.flashSale": "Flaş indirim",
+  "offers.flashSaleHint": "Boş saatleri doldurmak için kısa süreli fırsat.",
+  "offers.runsFor":
+    "Fırsatınız yayınladığınız anda görünür olur ve fırsatlar sayfasında {days} gün kalır. Planınıza dahildir; süreyi dilediğiniz zaman uzatabilirsiniz.",
+  "offers.quantity": "Kupon adedi (sınırsız için boş bırakın)",
+  "offers.quantityPlaceholder": "Sınırsız",
+  "offers.untitled": "Başlıksız fırsat",
+  "offers.noServicesAdded": "Hizmet eklenmedi",
+  "offers.savePercent": "%{percent} tasarruf",
+  "offers.reviewMeta": "Yayınladığınız anda görünür olur · {availability}",
+  "offers.unlimited": "Sınırsız",
+  "offers.available": "{count} kupon mevcut",
+  "offers.reviewNote":
+    "Lütfen yukarıdaki bilgileri kontrol edin. Yayınladığınızda fırsatınız doğrudan fırsatlar sayfasında yer alır. Planınıza dahildir, ödemeniz gereken bir tutar yoktur.",
+  "offers.saveChanges": "Değişiklikleri kaydet",
+  "offers.publish": "Fırsatı yayınla",
+  "offers.error.title": "Fırsat için bir başlık girin.",
+  "offers.error.description": "Kısa bir açıklama ekleyin.",
+  "offers.error.giftValue": "Bir hediye kartı tutarı girin.",
+  "offers.error.package": "Paket için bir hizmet seçin ve fiyatını girin.",
+  "offers.error.services": "Fiyatı olan en az bir hizmet ekleyin.",
+  "offers.error.discountedPrice": "İndirimli bir fiyat belirleyin.",
+  "offers.error.minPrice": "İndirimli fiyat en az {min} olmalıdır.",
+  "offers.error.quantity": "Kaç adet satılacağını 1 veya daha büyük bir tam sayı olarak girin. Sınır yoksa boş bırakın.",
+  "offers.error.imageUpload": "Fotoğrafı buradan yükleyin. Başka sitelerdeki fotoğraf bağlantıları kabul edilmez.",
+  "offers.error.unknownService": "\"{service}\" etkin hizmetleriniz arasında yok. Hizmeti listenizden seçin.",
+  "offers.error.signedOut": "Lütfen tekrar giriş yapın.",
+  "offers.error.saveFailed": "Özel fırsat kaydedilemedi. Lütfen tekrar deneyin.",
+  "offers.error.deleteFailed": "Özel fırsat silinemedi. Lütfen tekrar deneyin.",
+  "offers.error.checkoutFailed": "Ödeme başlatılamadı. Lütfen tekrar deneyin.",
+  "offers.error.apiSaveFailed": "Fırsat kaydedilemedi. Lütfen tekrar deneyin.",
+
+  // ---- indirim kodları
+  "discount.title": "İndirim kodları",
+  "discount.intro":
+    "Müşterilerin randevu alırken ya da alışveriş yaparken kullanabileceği kodlar oluşturun. Her kodun nerelerde geçerli olacağına ve hangi çalışanların kabul edeceğine siz karar verirsiniz.",
+  "discount.create": "Kod oluştur",
+  "discount.empty.title": "Henüz indirim kodu yok",
+  "discount.empty.body":
+    "HOSGELDIN10 gibi bir karşılama kodu ilk randevularınızı kazanmanıza yardımcı olabilir.",
+  "discount.col.code": "Kod",
+  "discount.col.discount": "İndirim",
+  // Table column, and Turkish runs long - "Kapsam" says the same thing in one
+  // word. The full phrase stays on the form label below.
+  "discount.col.worksOn": "Kapsam",
+  "discount.col.used": "Kullanım",
+  "discount.col.status": "Durum",
+  "discount.col.actions": "İşlemler",
+  "discount.percentOff": "%{value} indirim",
+  "discount.amountOff": "{amount} indirim",
+  "discount.scope.everything": "Her şey",
+  "discount.scope.services": { one: "1 hizmet", other: "{count} hizmet" },
+  "discount.scope.products": { one: "1 ürün", other: "{count} ürün" },
+  "discount.scope.optedOut": {
+    one: "1 çalışan kabul etmiyor",
+    other: "{count} çalışan kabul etmiyor",
+  },
+  "discount.deactivate": "Devre dışı bırak",
+  "discount.modal.new": "Yeni indirim kodu",
+  "discount.modal.edit": "Kodu düzenle",
+  "discount.field.code": "Kod",
+  "discount.field.status": "Durum",
+  "discount.field.type": "Tür",
+  "discount.field.percentOff": "Yüzde indirim",
+  "discount.field.amountOff": "İndirim tutarı ({symbol})",
+  "discount.field.minimumSpend": "En az harcama tutarı ({symbol}, isteğe bağlı)",
+  "discount.field.expires": "Son kullanma (isteğe bağlı)",
+  "discount.field.totalUses": "Toplam kullanım hakkı (isteğe bağlı)",
+  "discount.field.perCustomer": "Müşteri başına kullanım (isteğe bağlı)",
+  "discount.worksOn": "Kapsam",
+  "discount.scope.onlyPicked": "Yalnızca seçtiklerim",
+  "discount.services": "Hizmetler",
+  "discount.products": "Ürünler",
+  "discount.scope.addFirst":
+    "Önce hizmet ya da ürün ekleyin, sonra bu kodun nerelerde geçerli olacağını seçin.",
+  "discount.staff.title": "Bu kodu kabul etmeyen çalışanlar",
+  "discount.staff.hint": "Burada işaretlemediğiniz sürece kodu tüm çalışanlar kabul eder.",
+  "discount.save": "Kodu kaydet",
+  "discount.itemName": "{code} kodu",
+  "discount.error.invalid": "Bir kod ve geçerli bir tutar girin. Yüzde oranı 100’ü aşamaz.",
+  "discount.error.saveFailed": "İndirim kodu kaydedilemedi. Lütfen tekrar deneyin.",
+  "discount.error.deactivateFailed": "Kod devre dışı bırakılamadı. Lütfen tekrar deneyin.",
+
+  "discountStatus.active": "Geçerli",
+  "discountStatus.paused": "Duraklatıldı",
+  "discountStatus.cancelled": "İptal edildi",
+  "discountStatus.expired": "Süresi doldu",
+  "discount.expiresOn": "Bitiş: {date}",
+  "discount.error.pastExpiry": "Bitiş tarihi geçmiş. Daha ileri bir tarih seçin ya da bitiş tarihi olmaması için boş bırakın.",
+  "discountType.percentage": "Yüzde indirim",
+  "discountType.fixed": "Sabit tutar indirimi",
+
+  // ---- siparişler
+  "orders.title": "Siparişler",
+  "orders.intro": "Ürün ve hediye kartı siparişleri. Bir siparişi iptal ettiğinizde stok geri döner.",
+  "orders.searchPlaceholder": "Müşteri, stok kodu ya da siparişe göre arayın…",
+  "orders.filter.all": "Tümü",
+  "orders.filter.needsAction": "İşlem bekleyen",
+  "orders.empty": "Henüz sipariş yok.",
+  "orders.emptyFiltered": "Bu görünüme uyan sipariş yok.",
+  "orders.loadFailed": "Siparişler yüklenemedi. Lütfen tekrar deneyin.",
+  "orders.updateFailed": "Sipariş güncellenemedi. Lütfen tekrar deneyin.",
+  "orders.customerFallback": "Müşteri",
+  "orders.noContact": "Kayıtlı iletişim bilgisi yok",
+  "orders.statusAria": "Sipariş durumu: {id}",
+  "orders.cancelAction": "Siparişi iptal et…",
+  "orders.col.item": "Ürün",
+  "orders.col.sku": "Stok kodu",
+  "orders.col.unit": "Birim",
+  "orders.col.qty": "Adet",
+  "orders.col.total": "Toplam",
+  "orders.giftFor": "Hediye alıcısı: {name} ({email})",
+  "orders.giftMessage": "— “{message}”",
+  "orders.recipientFallback": "alıcı",
+  "orders.subtotal": "Ara toplam {amount}",
+  "orders.discount": "İndirim −{amount}",
+  "orders.shipping": "Kargo {amount}",
+  "orders.cancel.title": "Bu sipariş iptal edilsin mi?",
+  "orders.cancel.message":
+    "Stok geri eklenir ve iptal işlemi geri alınamaz. Müşteri ödemesini yaptıysa iadeyi Stripe panelinizden yapmanız gerekir.",
+  "orders.cancel.confirm": "Siparişi iptal et",
+  // "Vazgeç" next to "Siparişi iptal et" is ambiguous - it reads as giving up
+  // on the order, which is the button beside it. "Sipariş kalsın" cannot flip.
+  "orders.cancel.keep": "Sipariş kalsın",
+
+  "paymentStatus.pending": "Beklemede",
+  "paymentStatus.paid": "Ödendi",
+  "paymentStatus.failed": "Başarısız",
+  "paymentStatus.expired": "Süresi doldu",
+  "paymentStatus.not_required": "Gerekmiyor",
+
+  "fulfilment.collection": "İşletmeden teslim",
+  "fulfilment.shipping": "Kargo",
+  "fulfilment.digital": "Dijital",
+
+  // ---- kupon kullandırma
+  "redeem.title": "Kupon kullanımı",
+  "redeem.intro":
+    "Müşterinin size gösterdiği kodu girerek kuponu kullanılmış olarak işaretleyin.",
+  "redeem.placeholder": "TA-XXXX-XXXX",
+  "redeem.action": "Kullandır",
+  "redeem.success": "Kullanıldı: {title}",
+  "redeem.paid": "{amount} ödendi",
+  "redeem.sessions": "{total} seansın {remaining} tanesi kaldı",
+  "redeem.packageUsed": "paketin tamamı kullanıldı",
+  "voucherLib.notFound": "Bu koda ait bir kupon işletmenizde bulunamadı.",
+  "voucherLib.alreadyRedeemed": "Bu kupon {date} tarihinde kullanılmış.",
+  "voucherLib.expired": "Bu kuponun süresi dolmuş.",
+
+  // ---- iş ortağı fırsatları
+  "partner.title": "İş ortağı fırsatları",
+  "partner.intro":
+    "İşletmenizi yürütmenize ve büyütmenize yardımcı olacak, iş ortaklarımızdan seçilmiş hizmetler: matbaa, web sitesi, pazarlama ve daha fazlası.",
+  "partner.empty.title": "Henüz iş ortağı hizmeti yok",
+  "partner.empty.body":
+    "Matbaa, web tasarımı ve pazarlama desteği gibi iş ortağı hizmetleri kullanıma sunulduğunda burada görünecek.",
+  "partner.learnMore": "Ayrıntıları gör",
+
+  // ---- büyüme ve kanallar
+  "growth.title": "Büyüme",
+  "growth.intro":
+    "Kendi randevu bağlantınız, web sitenize ekleyebileceğiniz bir widget ve randevularınızın nereden geldiği.",
+  "growth.link.title": "Randevu bağlantınız",
+  "growth.link.intro": "Bu bağlantıyı ya da QR kodu dilediğiniz yerde paylaşabilirsiniz: Instagram biyografiniz, kartvizitiniz, bir fiş. Buradan alınan randevular aşağıda “Doğrudan bağlantı” olarak görünür. Her randevu gibi bunlardan da komisyon alınmaz.",
+  "growth.link.notLiveYet": "Bu bağlantı sayfanız yayına girdiğinde çalışır. O zamana kadar açtığınızda yalnızca siz bir önizleme görürsünüz; müşteriler henüz göremez.",
+  "growth.link.field": "Paylaşılabilir bağlantı",
+  "growth.qr.alt": "Randevu bağlantısı QR kodu",
+  "growth.qr.download": "QR kodu indir",
+  "growth.widget.title": "Web sitesi widget’ı",
+  "growth.widget.intro":
+    "Bu kod parçasını kendi web sitenize yapıştırarak “Randevu al” widget’ı ekleyin. Buradan alınan randevular aşağıda “Web sitesi widget’ı” olarak görünür.",
+  "growth.widget.field": "Yerleştirme kodu",
+  "growth.embedTitle": "Randevu alın",
+  "growth.channels.title": "Randevular nereden geliyor",
+  // "Randevuların %{percent} kadarı" said "roughly {percent}% of bookings" -
+  // "kadarı" hedges, and this figure is exact.
+  "growth.channels.share": "Randevu payı %{percent} · {revenue}",
+  "growth.channels.empty":
+    "Henüz randevu yok. Müşteriler randevu almaya başladığında nereden geldiklerini burada göreceksiniz.",
+  "growth.acquisition.title": "Müşteri kazanımı",
+  "growth.acquisition.new": "Yeni müşteriler",
+  "growth.acquisition.returning": "Geri dönen müşteriler",
+  "growth.acquisition.retention": "Geri dönüş oranı",
+  "growth.acquisition.retentionValue": "%{percent}",
+
+  "channel.marketplace": "Pazar yeri",
+  "channel.widget": "Web sitesi widget’ı",
+  "channel.direct": "Doğrudan bağlantı",
+
+  // ---- e-posta listesi gönderimi
+  "blast.title": "Turkan Abla e-posta listesine ulaşın",
+  "blast.channelEmail": "E-posta",
+  "blast.channelSms": "SMS kampanyası",
+  "blast.smsIntro":
+    "SMS pazarlamasına izin vermiş kendi müşterilerinize mesaj gönderin. Alıcı başına 1 SMS kredisi, kısa bir incelemenin ardından gönderim sırasında düşülür.",
+  "blast.smsSegment": "Hedef kitle",
+  "blast.segment.all": "İzin vermiş tüm müşteriler",
+  "blast.segment.new": "Yeni (henüz tamamlanmış ziyareti yok)",
+  "blast.segment.loyal": "Sadık (5+ ziyaret)",
+  "blast.segment.lapsed": "Uzaklaşan (60 gündür ziyaret yok)",
+  "blast.segment.high_spender": "Yüksek harcama yapanlar (\u00a3300+)",
+  "blast.segment.birthday_soon": "Önümüzdeki 30 gün içinde doğum günü olanlar",
+  "blast.smsMessage": "Mesaj metni",
+  "blast.smsPlaceholder": "Sadece bu hafta: fön çekimlerinde %20 indirim. Yerinizi ayırtın!",
+  "blast.smsSuffixNote": "Her mesaja işletme adınız ve bir abonelikten çıkma satırı eklenir.",
+  "blast.smsSubmit": "İncelemeye gönder",
+  "blast.smsSubmitted": "SMS kampanyanız incelemede. Onaylandığında {count} müşteriye gönderilecek.",
+  // {price} takes the fixed word "karşılığında", never a case suffix.
+  "blast.intro":
+    "Fırsatınızı, e-posta almayı kabul etmiş tüm Turkan Abla kullanıcılarına gönderim başına {price} karşılığında duyurun. Her kampanya gönderilmeden önce incelenir, Turkan Abla tasarımıyla iletilir ve doğrudan profilinize bağlantı verir.",
+  "blast.sentTo": { one: "1 kişiye gönderildi", other: "{total} kişiye gönderildi" },
+  "blast.reviewTime": "Genellikle bir iş günü içinde incelenir",
+  "blast.inProgress":
+    "Devam eden bir kampanyanız var. Gönderildikten ya da incelendikten sonra yenisini başlatabilirsiniz.",
+  "blast.subject": "Konu",
+  "blast.subjectPlaceholder": "örn. Bu ay balyajda %20 indirim",
+  "blast.message": "Mesaj",
+  "blast.messagePlaceholder":
+    "Alıcılara ne sunduğunuzu, ne zaman geçerli olduğunu ve neden randevu almaları gerektiğini anlatın. Düz metin yazmanız yeterli — tasarımı biz üstleniriz.",
+  "blast.opening": "Ödeme sayfası açılıyor…",
+  "blast.submit": "İncele ve {price} öde",
+  "blast.error.reachFailed": "Kampanyalarınız yüklenemedi. Lütfen tekrar deneyin.",
+  "blast.error.startFailed": "Kampanya başlatılamadı. Lütfen tekrar deneyin.",
+
+  "campaignStatus.pending_payment": "Ödeme bekleniyor",
+  "campaignStatus.pending_approval": "İnceleniyor",
+  "campaignStatus.approved": "Onaylandı — yakında gönderilecek",
+  "campaignStatus.rejected": "Reddedildi",
+  "campaignStatus.sent": "Gönderildi",
+  "campaignStatus.failed": "Başarısız",
+
+  // ---- ücretli öne çıkarma
+  "placement.search.title": "Aramada öncelikli sıralama",
+  "placement.search.intro": "Müşteriler arama yaptığında diğer işletmelerin üstünde yer alın.",
+  // Glossary: billing is "faturalandırma", so the verb is "faturalandırılır".
+  "placement.search.activeWeekly": "Etkin — haftalık faturalandırılır",
+  "placement.search.activeMonthly": "Etkin — aylık faturalandırılır",
+  "placement.search.renews": "{date} tarihinde yenilenir.",
+  "placement.search.cancel": "Öncelikli sıralamayı iptal et",
+  "placement.search.cancelling": "İptal ediliyor…",
+  // The quoted label must be byte-identical to the badge the customer actually
+  // sees on a listing - that is home.ts "listing.promoted" ("Sponsorlu").
+  "placement.search.pitch":
+    "Profiliniz, öne çıkarılmamış işletmelerin üstünde ve “Sponsorlu” etiketiyle görünür. Dilediğiniz zaman iptal edebilirsiniz.",
+  "placement.weekly": "Haftalık",
+  "placement.weeklyPriced": "Haftalık · haftada {price}",
+  "placement.monthly": "Aylık",
+  "placement.monthlyPriced": "Aylık · ayda {price}",
+  "placement.opening": "Açılıyor…",
+
+  // ---- vitrin alanları (FeaturedSlotsCard.tsx)
+  "placement.featured.title": "Öne çıkın",
+  "placement.featured.intro": "Ücretli yer sayısı sınırlıdır. Tüm yerler doluysa, birinin süresi bittiğinde yeniden yer açılır.",
+  "placement.homepage.title": "Ana sayfa",
+  "placement.homepage.benefit": "Ana sayfadaki 6 yerden biri — her ziyaretçinin gördüğü ilk şey.",
+  "placement.liveUntil": "{date} tarihine kadar yayında",
+  // "Kategori başı" reads as "per category" (a rate), not "top of a category".
+  "placement.category.title": "Kategoride ilk sıra",
+  "placement.category.benefit": "Kategorinizin en üstündeki 4 yerden biri — müşteriler o kategoriye baktığında diğer tüm işletmelerden önce gösterilir.",
+  "placement.category.liveUntil": "{category} kategorisinde {date} tarihine kadar",
+  "placement.category.fallback": "Kategori",
+  "placement.category.noCategories": "Kategori seçebilmek için profilinize hizmet ekleyin.",
+  "placement.slotsLeft": "{cap} yerden {taken} tanesi dolu",
+  "placement.slotsFew": "Şu anda yalnızca {left} yer kaldı.",
+  "placement.slotsFull": "Tüm yerler dolu. Mevcut öne çıkarmalar sona erdikçe yerler açılır.",
+  "placement.weekPriced": "7 gün · {price}",
+  "placement.monthPriced": "30 gün · {price}",
+  "placement.slotLive": "Öne çıkarma alanınız yayında.",
+  "placement.refunded":
+    "Son yer, ödemenizden hemen önce başka bir işletmeye verildi; ödemeniz tam olarak iade edildi. İade genellikle birkaç gün içinde hesabınıza geçer.",
+  "placement.cancelled": "Öncelikli sıralama, ödenmiş dönem sona erdiğinde bitecek.",
+  "placement.error.checkout": "Ödeme başlatılamadı. Lütfen tekrar deneyin.",
+  "placement.error.cancel": "İptal edilemedi. Lütfen tekrar deneyin.",
+};
+
+export const catalogueMessages: Messages<typeof en> = { en, tr };

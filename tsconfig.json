@@ -1,0 +1,49 @@
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    // Lets a pure lib import another pure lib by an explicit ".ts" path.
+    // `node --test` type-strips these modules and cannot resolve the "@/"
+    // alias or an extensionless relative path, so an explicit extension is
+    // the only import form that works in BOTH the bundler and the test
+    // runner - which is what keeps src/lib/plans.ts the single source of the
+    // commission rates instead of them being copied into commission.ts.
+    // Safe with noEmit: nothing is written, so no ".ts" reaches the output.
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    "**/*.mts"
+  ],
+  "exclude": [
+    "node_modules",
+    "scripts/test-*.ts",
+    // A separate tool that lives in the working directory but is not part of
+    // this app. `include` sweeps up **/*.ts, so without this tsc walks its
+    // ~5,500 files and runs out of heap before it reaches src/.
+    "ruflo"
+  ]
+}

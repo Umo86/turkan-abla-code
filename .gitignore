@@ -1,0 +1,68 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+/playwright-report/
+/test-results/
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+firebase-debug.log
+firestore-debug.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+!.env.example
+.mcp.json
+.claude/launch.json
+neon/MIGRATION.md
+ROADMAP.md
+CLAUDE.md
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+.vercel
+
+# logs & agent artifacts
+*.log
+.agents/
+
+# Installed agent-skill symlinks (point to absolute local paths)
+.claude/skills/
+
+# Supabase CLI local state
+supabase/.temp/
+
+# A separate tool checked out inside this working directory. Nothing here
+# belongs to the salon platform, and it is ~5,500 files including lockfiles and
+# a multi-megabyte gif, so a plain `git add -A` would otherwise commit all of it.
+/ruflo/
