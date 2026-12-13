@@ -193,7 +193,7 @@ export function resumeStep(input: {
 }
 
 /** The state after saving (or skipping) `step`. */
-export function nextOnboardingState(previous: unknown, step: BusinessStepName, skipped: boolean, now: number): BusinessOnboardingStateV2 {
+export function nextOnboardingState(previous: unknown, step: BusinessStepName, skipped: boolean, now: number, deferDetails = false): BusinessOnboardingStateV2 {
   const prev = previous && typeof previous === "object" ? (previous as Record<string, unknown>) : {};
   const wasV2 = Number(prev.schemaVersion) === 2;
   const completed = new Set<BusinessStepName>(wasV2 && Array.isArray(prev.completedStepNames) ? (prev.completedStepNames as unknown[]).filter(isBusinessStep) : []);
@@ -208,7 +208,16 @@ export function nextOnboardingState(previous: unknown, step: BusinessStepName, s
   completed.add(step);
   if (skipped) skippedSet.add(step);
   else skippedSet.delete(step);
-  const nextIndex = Math.min(BUSINESS_STEPS.length - 1, BUSINESS_STEPS.indexOf(step) + 1);
+  // Defer only unanswered optional steps. Revisiting the offer should never
+  // turn a saved address or weekly schedule into a skipped answer.
+  const defer = step === "offer" && deferDetails;
+  if (defer) {
+    for (const optional of SKIPPABLE_STEPS) {
+      if (!completed.has(optional)) skippedSet.add(optional);
+      completed.add(optional);
+    }
+  }
+  const nextIndex = defer ? BUSINESS_STEPS.indexOf("payments") : Math.min(BUSINESS_STEPS.length - 1, BUSINESS_STEPS.indexOf(step) + 1);
   // Sign-up is finished only when the LAST step is saved AND every step that
   // cannot be skipped has been answered. Posting the last step straight after
   // "business" (skipping "what you offer" by calling the API) used to finish

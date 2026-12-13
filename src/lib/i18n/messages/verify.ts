@@ -25,10 +25,11 @@ const en = {
 
   // --- one-screen registration -------------------------------------------------
   "register.title": "Create your account",
-  "register.subtitle": "It takes under a minute. You can add the rest later.",
+  "register.subtitle": "No password needed. Add your preferences later.",
+  "register.returnToBooking": "After signup you’ll return to your selected appointment. Confirm your email to book.",
   "register.firstName": "First name",
   "register.email": "Email address",
-  "register.emailHelp": "We will send a code to confirm it. You can do that later.",
+  "register.emailHelp": "We’ll email you a six-digit code.",
   "register.submit": "Create account",
   "register.creating": "Creating your account…",
   "register.error.firstName.required": "Please enter your first name.",
@@ -153,10 +154,11 @@ const tr: TrOf<typeof en> = {
   "api.unknownAction": "Bilinmeyen istek.",
 
   "register.title": "Hesabınızı oluşturun",
-  "register.subtitle": "Bir dakikadan kısa sürer. Diğer bilgileri daha sonra ekleyebilirsiniz.",
+  "register.subtitle": "Şifre gerekmez. Tercihlerinizi daha sonra ekleyebilirsiniz.",
+  "register.returnToBooking": "Kayıttan sonra seçtiğiniz randevuya döneceksiniz. Randevu almak için e-postanızı doğrulayın.",
   "register.firstName": "Adınız",
   "register.email": "E-posta adresi",
-  "register.emailHelp": "Onaylamanız için bir kod göndereceğiz. Bunu daha sonra da yapabilirsiniz.",
+  "register.emailHelp": "E-postanıza altı haneli bir kod göndereceğiz.",
   "register.submit": "Hesap oluştur",
   "register.creating": "Hesabınız oluşturuluyor…",
   "register.error.firstName.required": "Lütfen adınızı girin.",

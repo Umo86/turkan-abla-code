@@ -31,6 +31,7 @@ export default function OnboardingActions({
   onBack,
   onSkip,
   onContinue,
+  onQuickFinish,
   onFinishBookingFirst,
 }: {
   step: number;
@@ -41,6 +42,7 @@ export default function OnboardingActions({
   onSkip: () => void;
   onContinue: () => void;
   /** Present only when the customer arrived from a half-made booking. */
+  onQuickFinish?: () => void;
   onFinishBookingFirst?: () => void;
 }) {
   const t = useT(messages);
@@ -48,14 +50,14 @@ export default function OnboardingActions({
 
   return (
     <div data-onboarding-actions="" className="sticky bottom-[var(--cookie-banner-space,0px)] z-10 -mx-6 -mb-6 mt-8 rounded-b-[2rem] border-t border-gray-100 bg-white/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur md:static md:mx-0 md:mb-0 md:rounded-none md:bg-transparent md:px-0 md:pb-0 md:pt-6 md:backdrop-blur-none">
-      {onFinishBookingFirst && !last && (
+      {(onFinishBookingFirst || onQuickFinish) && !last && (
         <button
           type="button"
-          onClick={onFinishBookingFirst}
+          onClick={onFinishBookingFirst ?? onQuickFinish}
           disabled={saving}
           className="mb-3 min-h-[48px] w-full rounded-xl border border-black px-4 text-sm font-bold text-black transition disabled:opacity-50 md:mb-4 md:w-auto btn-hover"
         >
-          {t("onboarding.finishBookingFirst")}
+          {onFinishBookingFirst ? t("onboarding.finishBookingFirst") : t("flow.quickFinish")}
         </button>
       )}
       <div className="flex items-center gap-1 sm:gap-3">
@@ -90,7 +92,7 @@ export default function OnboardingActions({
             data-onboarding-continue=""
             className="flex min-h-[48px] min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-black px-4 text-sm font-bold text-white transition disabled:opacity-50 sm:flex-none sm:px-7 sm:text-base btn-hover"
           >
-            {saving ? t("action.saving") : last ? t("onboarding.finish") : t("action.continue")}
+            {saving ? t("action.saving") : last ? t("onboarding.finish") : step === 1 ? t("flow.more") : t("action.continue")}
             {last ? <Sparkles size={18} aria-hidden="true" className="hidden min-[400px]:block" /> : <ChevronRight size={18} aria-hidden="true" />}
           </button>
         </div>

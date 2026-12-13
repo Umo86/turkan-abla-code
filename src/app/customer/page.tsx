@@ -73,6 +73,8 @@ function CustomerAuthInner() {
   // Refer-a-friend: /customer?ref=CODE links carry the code to bootstrap.
   const referralParam = (searchParams.get("ref") || "").trim();
   const redirectTo = safeInternalRedirect(requestedRedirect, "/customer/dashboard");
+  // Keep the selected service and time intact. Booking still requires email verification.
+  const bookingReturn = /^\/(?:book|business)\/[^/?#]+/.test(redirectTo) && new URL(redirectTo, "https://local.invalid").searchParams.get("book") === "1";
   const onboardingUrl =
     redirectTo && redirectTo !== "/customer/dashboard"
       ? `/customer/onboarding?next=${encodeURIComponent(redirectTo)}`
@@ -88,8 +90,8 @@ function CustomerAuthInner() {
     if (isJobPostReturn(redirectTo) && isJobPostPending()) setJobWaiting(true);
   }, [redirectTo]);
   const afterSignIn = useCallback(
-    (onboarded: boolean) => (onboarded || (isJobPostReturn(redirectTo) && isJobPostPending()) ? redirectTo : onboardingUrl),
-    [redirectTo, onboardingUrl],
+    (onboarded: boolean) => (onboarded || bookingReturn || (isJobPostReturn(redirectTo) && isJobPostPending()) ? redirectTo : onboardingUrl),
+    [redirectTo, onboardingUrl, bookingReturn],
   );
 
   const [isLogin, setIsLogin] = useState(searchParams.get("mode") !== "register" && !wantsFinish);
@@ -430,10 +432,10 @@ function CustomerAuthInner() {
             <h1 className="font-playfair text-[2rem] leading-tight">{(isLogin && screen === "form") || screen === "existing" ? t("auth.signInTitle") : tv("register.title")}</h1>
             {screen === "form" && (
               <div className="mt-6 grid grid-cols-2 gap-1 rounded bg-gray-100 p-1" role="group">
-                <button type="button" aria-pressed={isLogin} onClick={() => { setIsLogin(true); setError(""); setFieldErrors({}); login.setError(""); }} className={`min-h-[44px] rounded px-4 text-[15px] font-semibold transition ${isLogin ? "bg-ink text-white" : "text-gray-700 hover:text-ink"}`}>
+                <button type="button" aria-pressed={isLogin} onClick={() => { if (!isLogin && login.step === "email") login.setEmail(email); setIsLogin(true); setError(""); setFieldErrors({}); login.setError(""); }} className={`min-h-[44px] rounded px-4 text-[15px] font-semibold transition ${isLogin ? "bg-ink text-white" : "text-gray-700 hover:text-ink"}`}>
                   {t("auth.tabSignIn")}
                 </button>
-                <button type="button" aria-pressed={!isLogin} onClick={() => { setIsLogin(false); setError(""); login.setError(""); }} className={`min-h-[44px] rounded px-4 text-[15px] font-semibold transition ${!isLogin ? "bg-ink text-white" : "text-gray-700 hover:text-ink"}`}>
+                <button type="button" aria-pressed={!isLogin} onClick={() => { if (isLogin) setEmail(login.email); setIsLogin(false); setError(""); login.setError(""); }} className={`min-h-[44px] rounded px-4 text-[15px] font-semibold transition ${!isLogin ? "bg-ink text-white" : "text-gray-700 hover:text-ink"}`}>
                   {t("auth.tabSignUp")}
                 </button>
               </div>
@@ -564,7 +566,7 @@ function CustomerAuthInner() {
               </motion.form>
             ) : (
               <motion.form key="register" ref={formRef} noValidate initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} onSubmit={handleRegister} className="space-y-5" data-screen="register">
-                <p className="text-[15px] text-gray-600">{tv("register.subtitle")}</p>
+                <p className="text-[15px] text-gray-600">{tv(bookingReturn ? "register.returnToBooking" : "register.subtitle")}</p>
                 {firstNameField}
                 <div data-field="email">
                   <label htmlFor="customer-register-email" className="mb-2 block text-sm font-medium text-gray-800">{tv("register.email")}</label>

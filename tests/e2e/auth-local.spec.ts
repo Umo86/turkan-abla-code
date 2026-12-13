@@ -46,3 +46,14 @@ test("business starts passwordless signup with country, mobile and age", async (
   await expect(page).toHaveURL(/plan=small/);
   await expect(form.locator('[type="password"]')).toHaveCount(0);
 });
+
+test("switching sign-in and registration keeps the email and explains the booking return", async ({page}) => {
+  await page.goto("/customer?redirect=%2Fbook%2Fsalon%3Fbook%3D1");
+  await page.locator("#customer-login-email").fill("return@example.test");
+  await page.getByRole("button", {name:"Sign up", exact:true}).click();
+  await expect(page.locator("#customer-register-email")).toHaveValue("return@example.test");
+  await expect(page.getByText(/return to your selected appointment/)).toBeVisible();
+  await page.locator("#customer-register-email").fill("changed@example.test");
+  await page.locator('button[aria-pressed="false"]').filter({hasText:"Sign in"}).click();
+  await expect(page.locator("#customer-login-email")).toHaveValue("changed@example.test");
+});

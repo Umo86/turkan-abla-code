@@ -18,7 +18,6 @@ import {
   isBusinessStep,
   nextOnboardingState,
   planBusinessStep,
-  type BusinessStepName,
 } from "@/lib/businessOnboarding";
 
 type Translate = (key: "onboarding.invalidStep" | "onboarding.fixFields" | "onboarding.ageRequired" | "onboarding.saveFailed" | "account.countryNotSupported") => string;
@@ -111,6 +110,18 @@ export async function handleBusinessOnboardingStep(args: {
   }
 
   const { plan } = result;
+  const onboarding = nextOnboardingState(user.profile.onboarding, step, skip, now, body.deferDetails === true);
+  // Apply the same defaults and checklist markers as the individual Skip buttons.
+  if (step === "offer" && body.deferDetails === true) {
+    for (const optional of onboarding.skippedStepNames) {
+      if (optional !== "where" && optional !== "hours") continue;
+      const deferred = planBusinessStep(optional, {}, true, user.uid, { business, profile: user.profile, now });
+      if (deferred.ok) {
+        Object.assign(plan.columns, deferred.plan.columns);
+        Object.assign(plan.extra, deferred.plan.extra);
+      }
+    }
+  }
   // r54 E17: no pin from the browser for a UK address - the postcode's
   // (postcodes.io). Never blocks the save; null when it cannot be had.
   if (step === "where" && !skip) await fillPinFromPostcode(plan.matching, String(chosenCountry || (business?.matching_profile as Record<string, unknown> | null)?.country || user.profile.country || ""));
@@ -141,7 +152,6 @@ export async function handleBusinessOnboardingStep(args: {
   const name = typeof plan.columns.business_name === "string" ? plan.columns.business_name : String(business?.business_name || "");
   if (name && !business?.slug) await assignSlugIfMissing(admin, user.uid, name).catch(() => "");
 
-  const onboarding = nextOnboardingState(user.profile.onboarding, step as BusinessStepName, skip, now);
   profilePatch.onboarding = onboarding;
   if (onboarding.completed) {
     profilePatch.onboardingCompleted = true;

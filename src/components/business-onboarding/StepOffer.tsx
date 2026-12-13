@@ -63,16 +63,19 @@ export default function StepOffer({ draft, onChange, errors, t, categoryLabel, l
       />
 
       {/* Shown on the public page ("Good to know"); also editable later in the checklist. */}
-      <div>
-        <ChipGroup
-          legend={t("offer.languages.legend")}
-          describedBy="offer-languages-help"
-          options={languageOptions.map((value) => ({ value, label: languageLabel(value) }))}
-          selected={draft.languages}
-          onToggle={toggleLanguage}
-        />
-        <p id="offer-languages-help" className="mt-2 text-sm text-gray-600">{t("offer.languages.help")}</p>
-      </div>
+      <details className="rounded-xl border border-gray-200 p-4">
+        <summary className="cursor-pointer text-sm font-semibold">{t("offer.languages.optional")}{draft.languages.length > 0 ? " (" + draft.languages.length + ")" : ""}</summary>
+        <div className="mt-4">
+          <ChipGroup
+            legend={t("offer.languages.legend")}
+            describedBy="offer-languages-help"
+            options={languageOptions.map((value) => ({ value, label: languageLabel(value) }))}
+            selected={draft.languages}
+            onToggle={toggleLanguage}
+          />
+          <p id="offer-languages-help" className="mt-2 text-sm text-gray-600">{t("offer.languages.help")}</p>
+        </div>
+      </details>
     </div>
   );
 }

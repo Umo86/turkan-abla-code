@@ -188,6 +188,7 @@ export default function BusinessStartWizard() {
   const [furthest, setFurthest] = useState<BusinessStepName>("account");
   const [busy, setBusy] = useState(false);
   const [alert, setAlert] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
   const [outdated, setOutdated] = useState(false);
   const [errors, setErrors] = useState<FieldMessages>({});
   // The step to announce to screen readers. Kept as the step, not as text: the
@@ -234,6 +235,7 @@ export default function BusinessStartWizard() {
   const [summary, setSummary] = useState({ name: "", email: "", mobile: "", country: "GB" });
 
   // ---- steps 2-5
+  const [deferDetails, setDeferDetails] = useState(false);
   const [business, setBusiness] = useState<BusinessDraft>(emptyBusiness);
   const [businessCountry, setBusinessCountry] = useState("GB");
   // Step 6: "How will your customers pay?" Nothing pre-chosen (the owner
@@ -297,12 +299,14 @@ export default function BusinessStartWizard() {
   // ------------------------------------------------------------- hydrate
   const hydrateSignedIn = useCallback(async (userId: string, requested: BusinessStepName | null) => {
     const supabase = createClient();
-    const { data: profile } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
+    const { data: profile, error: profileError } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
+    if (profileError) { setLoadFailed(true); return true; }
     if (!profile) return false;
     if (profile.role === "customer") { router.replace("/customer/dashboard"); return true; }
     if (profile.role === "staff") { router.replace("/staff/dashboard"); return true; }
     if (profile.onboarding_completed === true) { router.replace(dashboardPath()); return true; }
-    const { data: biz } = await supabase.from("businesses").select("*").eq("id", userId).maybeSingle();
+    const { data: biz, error: businessError } = await supabase.from("businesses").select("*").eq("id", userId).maybeSingle();
+    if (businessError) { setLoadFailed(true); return true; }
     const pExtra = record(profile.extra);
     const bExtra = record(biz?.extra);
     const matching = record(biz?.matching_profile);
@@ -357,6 +361,8 @@ export default function BusinessStartWizard() {
     setPaymentMethods(choicesForCountry(country).length === 1 ? "cash" : (chosenMethods as PaymentMethodsChoice | ""));
 
     const resume = resumeStep({ onboarding: pExtra.onboarding, onboardingCompleted: profile.onboarding_completed === true, hasBusinessRow: Boolean(biz), needsAge: needs, needsCountry: unconfirmed });
+    const skipped = record(pExtra.onboarding).skippedStepNames;
+    setDeferDetails(Array.isArray(skipped) && SKIPPABLE_STEPS.every((name) => skipped.includes(name)));
     const target = resume === "done" ? LAST_BUSINESS_STEP : resume;
     setFurthest(target);
     setSignedIn(true);
@@ -388,7 +394,10 @@ export default function BusinessStartWizard() {
         if (draft.referredByCode && !ref) setReferredByCode(draft.referredByCode);
       }
       if (user) {
-        const handled = await hydrateSignedIn(user.id, requested).catch(() => false);
+        const handled = await hydrateSignedIn(user.id, requested).catch(() => {
+          if (!cancelled) setLoadFailed(true);
+          return true;
+        });
         if (cancelled || handled) return;
         // Signed in, no account row yet: sign-up stopped half-way.
         const email = String(user.email || "").toLowerCase();
@@ -751,7 +760,7 @@ export default function BusinessStartWizard() {
       // answered "session_refresh"; it refreshes and retries.
       const response = await authedFetch("/api/account/onboarding", {
         method: "POST",
-        body: JSON.stringify({ version: 2, step: stepNumber(name), stepName: name, skip, data }),
+        body: JSON.stringify({ version: 2, step: stepNumber(name), stepName: name, skip, data, deferDetails: name === "offer" && deferDetails }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -799,7 +808,7 @@ export default function BusinessStartWizard() {
   const goBack = () => {
     const index = BUSINESS_STEPS.indexOf(step);
     if (index <= 0) return;
-    const previous = BUSINESS_STEPS[index - 1];
+    const previous = step === "payments" && deferDetails ? "offer" : BUSINESS_STEPS[index - 1];
     setView(previous === "account" ? "summary" : "step");
     showStep(previous);
   };
@@ -852,10 +861,14 @@ export default function BusinessStartWizard() {
       <p aria-live="polite" className="sr-only">{announceStep ? t("wiz.stepOf", { n: stepNumber(announceStep), total: BUSINESS_STEPS.length, name: t(`wiz.step.${announceStep}`) }) : ""}</p>
 
       <div className="mx-auto max-w-2xl px-4 py-6 sm:py-10">
-        {view === "loading" ? (
+        {loadFailed ? (
+          <StepAlert message={t("wiz.loadFailed")}>
+            <button type="button" onClick={() => window.location.reload()} className="mt-3 min-h-[48px] rounded-xl bg-black px-5 font-semibold text-white btn-hover">{t("wiz.reload")}</button>
+          </StepAlert>
+        ) : view === "loading" ? (
           <p role="status" className="py-20 text-center text-gray-600">{t("wiz.loading")}</p>
         ) : (
-          <section className="rounded-lg border border-black/[.08] bg-white p-5 sm:p-8">
+          <section className="rounded-2xl border border-black/[.08] bg-white p-4 shadow-sm sm:p-8">
             <StepHeader ref={headingRef} label={headerLabel} title={title} intro={intro} index={index} total={BUSINESS_STEPS.length} progressLabel={t("wiz.progressLabel")} />
             {outdated && (
               <StepAlert message={t("wiz.outdated")}>
@@ -930,6 +943,15 @@ export default function BusinessStartWizard() {
               <form noValidate onSubmit={(event) => { event.preventDefault(); void saveStep(step); }}>
                 {step === "business" && <StepBusiness draft={business} onChange={patchBusiness} errors={errors} t={t} />}
                 {step === "offer" && <StepOffer draft={business} onChange={patchBusiness} errors={errors} t={t} categoryLabel={categoryLabel} languageLabel={(value) => { const key = `language.${value}`; const label = tAny(key); return label === key ? value : label; }} />}
+                {step === "offer" && (
+                  <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-xl border border-gray-200 bg-cream p-4">
+                    <input type="checkbox" checked={deferDetails} disabled={busy} onChange={(event) => setDeferDetails(event.target.checked)} className="mt-0.5 size-5 shrink-0 accent-black" />
+                    <span>
+                      <span className="block font-semibold">{t("wiz.defer")}</span>
+                      <span className="mt-1 block text-sm text-gray-700">{t("wiz.deferHelp")}</span>
+                    </span>
+                  </label>
+                )}
                 {step === "where" && <WhereFields country={businessCountry} kind={business.businessKind || "salon"} value={business.where} onChange={(where) => {
                   const changed = (Object.keys(where) as (keyof typeof where)[]).filter((key) => where[key] !== business.where[key]);
                   setBusiness((current) => ({ ...current, where }));
@@ -956,7 +978,7 @@ export default function BusinessStartWizard() {
                 <StepActions
                   backLabel={t("wiz.back")}
                   onBack={goBack}
-                  continueLabel={step === LAST_BUSINESS_STEP ? t("wiz.finish") : t("wiz.continue")}
+                  continueLabel={step === LAST_BUSINESS_STEP ? t("wiz.finish") : step === "offer" && deferDetails ? t("wiz.toPayments") : t("wiz.continue")}
                   skipLabel={SKIPPABLE_STEPS.includes(step) ? t("wiz.skip") : undefined}
                   onSkip={SKIPPABLE_STEPS.includes(step) ? () => void saveStep(step, true) : undefined}
                   busy={busy}

@@ -326,3 +326,17 @@ test("old-wizard accounts that never chose a country are asked once on step 1; e
   assert.match(server, /if \(needsCountry\) \{\s*if \(step !== "account"\)/);
   assert.match(server, /profilePatch\.countryConfirmedAt = now/);
 });
+
+test("quick setup defers only location and hours and resumes at payment options", () => {
+  const start = nextOnboardingState(null, "business", false, NOW);
+  const fast = nextOnboardingState(start, "offer", false, NOW, true);
+  assert.deepEqual(fast.skippedStepNames, ["where", "hours"]);
+  assert.equal(fast.completed, false);
+  assert.equal(fast.stepName, "payments");
+  assert.equal(resumeStep({ onboarding: fast, hasBusinessRow: true }), "payments");
+  assert.equal(nextOnboardingState(fast, "payments", false, NOW).completed, true);
+  assert.equal(nextOnboardingState(start, "offer", false, NOW).stepName, "where");
+  const edited = nextOnboardingState(fast, "where", false, NOW);
+  assert.deepEqual(nextOnboardingState(edited, "offer", false, NOW, true).skippedStepNames, ["hours"]);
+  assert.equal(nextOnboardingState(start, "payments", false, NOW, true).completed, false);
+});

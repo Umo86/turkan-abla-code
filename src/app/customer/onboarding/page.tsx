@@ -63,11 +63,11 @@ const timeOptions: { value: string; labelKey: MessageKey }[] = [
 
 export default function CustomerOnboarding() {
   const [step, setStep] = useState(1);
-  const [loadingProfile, setLoadingProfile] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [showPrettyScreen, setShowPrettyScreen] = useState(false);
   // True once the saved profile (and with it the saved step) has really loaded.
-  const [profileReady, setProfileReady] = useState(false);
+  const [loadedUid, setLoadedUid] = useState("");
   const [error, setError] = useState("");
   const [name, setName] = useState("");
   // Verify later: last name and mobile moved here from registration (both optional).
@@ -126,6 +126,7 @@ export default function CustomerOnboarding() {
   const categoryLabel = (value: string) => { const key = categoryLabelKey(value); return key ? tCategory(key) : value; };
 
   const { user: authUser, loading: authLoading } = useSupabaseUser();
+  const profileReady = !!loadedUid && loadedUid === authUser?.id;
   const { celebrate } = useDelight();
   // Reload returns to the step on screen; browser Back goes to the previous step.
   const { goBack } = useOnboardingStepHistory({ step, setStep, ready: profileReady, userId: authUser?.id, onNavigate: () => setError("") });
@@ -146,16 +147,11 @@ export default function CustomerOnboarding() {
   }, []);
 
   useEffect(() => {
-    // Safety fallback timeout: Never stay stuck on "Loading your profile..."
-    const safetyTimer = setTimeout(() => {
-      setLoadingProfile(false);
-    }, 1500);
-
-    if (authLoading) return () => clearTimeout(safetyTimer);
+    if (authLoading || profileReady) return;
+    let cancelled = false;
     const activeUid = authUser?.id;
 
     if (!activeUid) {
-      clearTimeout(safetyTimer);
       const returnTo = `${window.location.pathname}${window.location.search}`;
       window.location.href = `/customer?redirect=${encodeURIComponent(returnTo)}`;
       return;
@@ -165,11 +161,12 @@ export default function CustomerOnboarding() {
       try {
         const supabase = createClient();
         const { data: profile, error: profileError } = await supabase.from("profiles").select("*").eq("id", activeUid).maybeSingle();
-        if (!profileError && !profile) {
+        if (cancelled) return;
+        if (profileError) throw profileError;
+        if (!profile) {
           // No profile row yet (signup's bootstrap never landed). Every save
           // below would be refused, so send them back to /customer, which
           // finishes creating the account and returns here.
-          clearTimeout(safetyTimer);
           window.location.href = `/customer?redirect=${encodeURIComponent(completionRedirect)}`;
           return;
         }
@@ -212,7 +209,8 @@ export default function CustomerOnboarding() {
         if (profile?.avatar) setAvatar(profile.avatar);
         setBirthday(profile?.date_of_birth || "");
         setDobParts(isoToDobParts(profile?.date_of_birth || ""));
-        setAgeOnRecord(Boolean(profile?.age_verified_at) && Boolean(profile?.date_of_birth));
+        const hasAge = Boolean(profile.age_verified_at && profile.date_of_birth && profile.birthday_confirmed);
+        setAgeOnRecord(hasAge);
         setBirthdayConfirmed(profile?.birthday_confirmed === true);
         setAgeVerifiedAt(profile?.age_verified_at || null);
         const preferences = profile?.recommendation_preferences as Partial<CustomerRecommendationPreferences> | undefined;
@@ -235,19 +233,16 @@ export default function CustomerOnboarding() {
           );
         }
         const savedStep = Number((profileExtra.onboarding as Record<string, any> | undefined)?.currentStep);
-        if (savedStep >= 1 && savedStep <= 4) setStep(savedStep);
-      } catch (err) {
-        console.error("Error loading profile:", err);
-      } finally {
-        clearTimeout(safetyTimer);
-        setLoadingProfile(false);
-        setProfileReady(true);
+        setStep(hasAge && Number.isInteger(savedStep) && savedStep >= 1 && savedStep <= 4 ? savedStep : 1);
+        setLoadedUid(activeUid);
+      } catch {
+        if (!cancelled) setLoadFailed(true);
       }
     };
 
     void loadProfile();
-    return () => clearTimeout(safetyTimer);
-  }, [authLoading, authUser, completionRedirect]);
+    return () => { cancelled = true; };
+  }, [authLoading, authUser, completionRedirect, profileReady]);
 
   // Available Cities for selected country
 
@@ -327,7 +322,8 @@ export default function CustomerOnboarding() {
     error === t("onboarding.error.name") ? "name" : error === t("onboarding.error.dob") || error === underAgeMessage(CUSTOMER_MIN_AGE, locale) || error === dobInvalidMessage(locale) ? "dob" : error === t("onboarding.error.confirmBirthday") ? "confirm" : null;
   const invalidProps = (field: string) => (errorField === field ? { "aria-invalid": true as const, "aria-describedby": "onboarding-error" } : {});
 
-  const save = async (complete = false, finishBookingAfter = false, skipped = false) => {
+  const save = async (complete = false, redirectNow = false, skipped = false) => {
+    if (saving || !profileReady) return;
     const validationError = validateStep();
     if (validationError) {
       setError(validationError);
@@ -345,7 +341,7 @@ export default function CustomerOnboarding() {
     setError("");
     try {
       const nextStep = complete ? 4 : Math.min(4, step + 1);
-      const verifiedAt = ageVerifiedAt || (step === 1 && birthday ? Date.now() : Date.now());
+      const verifiedAt = ageVerifiedAt || Date.now();
       if (!ageVerifiedAt) setAgeVerifiedAt(verifiedAt);
 
       const token = await getSupabaseAccessToken();
@@ -374,9 +370,9 @@ export default function CustomerOnboarding() {
         throw new Error(result.error || t("onboarding.error.saveFailed"));
       }
 
-      if (complete) {
+      if (complete && !redirectNow) {
         setShowPrettyScreen(true);
-      } else if (finishBookingAfter) {
+      } else if (redirectNow) {
         window.location.assign(completionRedirect);
         return;
       } else {
@@ -411,7 +407,14 @@ export default function CustomerOnboarding() {
     return <OnboardingFinish redirectTo={completionRedirect} displayName={name} userId={authUser?.id} bookingReturn={bookingReturn} services={services} city={city.trim()} country={country} />;
   }
 
-  if (loadingProfile) return <main className="min-h-screen grid place-items-center bg-[#f7f7f7]"><p className="text-gray-600">{t("onboarding.loadingProfile")}</p></main>;
+  if (loadFailed) return (
+    <main className="mx-auto max-w-md px-6 py-16 text-center">
+      <p role="alert">{t("flow.loadError")}</p>
+      <button type="button" className="btn-rose mt-4" onClick={() => window.location.reload()}>{t("flow.retry")}</button>
+    </main>
+  );
+
+  if (!profileReady || authLoading) return <main className="min-h-screen grid place-items-center bg-[#f7f7f7]"><p className="text-gray-600">{t("onboarding.loadingProfile")}</p></main>;
 
   return (
     <main className="min-h-screen bg-[#f7f7f7] px-4 py-8 md:py-14">
@@ -496,7 +499,12 @@ export default function CustomerOnboarding() {
                 })()}
               </div>
 
-              <AvatarPicker value={avatar} onChange={setAvatar} onError={setError} personName={name || "T"} />
+              <details className="rounded-xl border border-gray-200 p-4">
+                <summary className="cursor-pointer text-sm font-semibold">{t("flow.photo")}</summary>
+                <div className="mt-4">
+                  <AvatarPicker value={avatar} onChange={setAvatar} onError={setError} personName={name || "T"} />
+                </div>
+              </details>
             </div>
           )}
 
@@ -591,6 +599,7 @@ export default function CustomerOnboarding() {
             onBack={() => { setError(""); goBack(); }}
             onSkip={() => save(step === 4, false, true)}
             onContinue={() => save(step === 4)}
+            onQuickFinish={!bookingReturn && step < 4 ? () => save(true, true) : undefined}
             onFinishBookingFirst={bookingReturn ? () => save(false, true) : undefined}
           />
         </section>

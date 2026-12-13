@@ -116,10 +116,10 @@ export function StepAccountForm({
   const codes = callingCodeOptions(country || "GB");
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-5">
       <CountryChoice draft={draft} onPick={pickCountry} errors={errors} t={t} locale={locale} priceLine={priceLine} />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid gap-3 min-[380px]:grid-cols-2">
         <TextField label={t("acc.firstName")} value={draft.firstName} onChange={(firstName) => set({ firstName })} error={errors.firstName} autoComplete="given-name" maxLength={60} />
         <TextField label={t("acc.lastName")} value={draft.lastName} onChange={(lastName) => set({ lastName })} error={errors.lastName} autoComplete="family-name" maxLength={60} />
       </div>
@@ -223,7 +223,7 @@ export function CountryChoice({ draft, onPick, errors, t, locale, priceLine }: {
         describedBy={describedBy}
       />
       <ErrorLine id="business-country-error" message={error} />
-      {priceLine && <p className="mt-3 rounded-xl bg-amber-50 p-4 text-sm leading-relaxed text-amber-950" aria-live="polite">{priceLine}</p>}
+      {priceLine && <p className="mt-2 rounded-xl bg-amber-50 p-3 text-sm leading-snug text-amber-950" aria-live="polite">{priceLine}</p>}
     </div>
   );
 }

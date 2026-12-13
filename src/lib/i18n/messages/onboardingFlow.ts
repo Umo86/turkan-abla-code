@@ -37,6 +37,11 @@ const en = {
   "flow.step4.news": "Would you like our offers and news?",
 
   // ---- Actions ----------------------------------------------------------------
+  "flow.quickFinish": "Save and finish",
+  "flow.photo": "Profile picture (optional)",
+  "flow.more": "Add preferences",
+  "flow.loadError": "We couldn’t load your profile. Try again before editing.",
+  "flow.retry": "Try again",
   "flow.skip": "Skip",
   "flow.savedNote": "Your answers are saved as you go. You can change them any time in Profile and Settings.",
 
@@ -87,6 +92,11 @@ const tr: TrOf<typeof en> = {
   "flow.step4.news": "Fırsat ve yeniliklerden haberdar olmak ister misiniz?",
 
   // ---- Actions ----------------------------------------------------------------
+  "flow.quickFinish": "Kaydet ve bitir",
+  "flow.photo": "Profil fotoğrafı (isteğe bağlı)",
+  "flow.more": "Tercihlerimi ekle",
+  "flow.loadError": "Profiliniz yüklenemedi. Düzenlemeden önce tekrar deneyin.",
+  "flow.retry": "Tekrar dene",
   "flow.skip": "Geç",
   "flow.savedNote": "Yanıtlarınız ilerledikçe kaydedilir. Dilediğiniz zaman Profil ve Ayarlar bölümünden değiştirebilirsiniz.",
 
