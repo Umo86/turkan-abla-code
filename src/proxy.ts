@@ -15,12 +15,12 @@ import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE } from "@/lib/i18n/config";
 // working behind the gate: API routes (Stripe webhooks, crons, auth), sign-in
 // and dashboards for existing accounts, and Stripe return pages (none of these are linked from the holding page).
 //
-// Turn the gate OFF by setting the Vercel env var COMING_SOON=off (or by
-// deleting this block). The owner can see the real site by opening any page
+// Public by default. Set COMING_SOON=on to temporarily enable the gate.
+// The owner can see the real site by opening any page
 // with ?preview=<COMING_SOON_BYPASS>, which sets a cookie for 30 days;
 // ?preview=off clears it. There is no default key in code: with
 // COMING_SOON_BYPASS unset (or empty) the preview bypass is simply off.
-const COMING_SOON = (process.env.COMING_SOON ?? "on").toLowerCase() !== "off";
+const COMING_SOON = process.env.COMING_SOON?.trim().toLowerCase() === "on";
 const BYPASS_KEY = process.env.COMING_SOON_BYPASS || "";
 const BYPASS_COOKIE = "ta_preview";
 // The cookie holds a hash of the key, not a fixed "1": a hand-made cookie can't
