@@ -35,15 +35,15 @@ export type BusinessNavGroupId = "bookings" | "business" | "grow" | "sell" | "mo
  * `shell.nav.group.<id>`; item labels are `shell.tab.<id>`.
  */
 export const BUSINESS_NAV: readonly { group: BusinessNavGroupId; items: readonly BusinessTabId[] }[] = [
-  { group: "bookings", items: ["overview", "calendar"] },
+  { group: "bookings", items: ["overview", "calendar", "clients"] },
   { group: "business", items: ["services", "staff", "timeoff", "profile"] },
-  { group: "grow", items: ["clients", "reviews", "offers", "discounts", "jobs", "growth", "business-services"] },
+  { group: "grow", items: ["reviews", "offers", "discounts", "jobs", "growth", "business-services"] },
   { group: "sell", items: ["products", "orders", "vouchers"] },
   { group: "money", items: ["payouts", "settings"] },
 ];
 
 /** On phones: these four sit in the bar; everything (these included) is in "More". */
-export const BUSINESS_PHONE_TABS: readonly BusinessTabId[] = ["overview", "calendar", "clients", "services"];
+export const BUSINESS_PHONE_TABS: readonly BusinessTabId[] = ["overview", "calendar", "clients"];
 
 /** An unknown or missing ?tab= value opens Overview. */
 export function resolveBusinessTab(raw: string | null | undefined): BusinessTabId {

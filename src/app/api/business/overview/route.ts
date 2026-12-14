@@ -35,7 +35,12 @@ export async function GET(request: Request) {
     ]);
     // Shop orders count only on a plan that has the shop.
     const summary = buildOverviewSummary(parseOverviewRow(rows), bounds, canUseStore(plan), now);
-    return NextResponse.json(summary, { headers: { "Cache-Control": "private, no-store" } });
+    const waiting = await admin.sql(
+      `select date_str as day, count(*)::int as total from public.waitlist
+       where business_id = $1::uuid and status = 'waiting' and date_str >= $2
+       group by date_str order by date_str limit 30`, [user.uid, summary.today]
+    ).catch(() => undefined);
+    return NextResponse.json({ ...summary, waiting }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     return NextResponse.json({ error: publicErrorMessage(error, t("common.unexpected"), locale) }, { status: serverErrorStatus(error) });
   }

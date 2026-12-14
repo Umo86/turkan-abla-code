@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNod
 import dynamic from "next/dynamic";
 import { ArrowRight, Check, Copy, TrendingDown, TrendingUp, X } from "lucide-react";
 import { useBusinessContext } from "@/context/BusinessContext";
+import DiaryReport from "./DiaryReport";
 import { useLocale, useT } from "@/context/LocaleContext";
 import { commonMessages } from "@/lib/i18n/messages/common";
 import { dashboardMessages } from "@/lib/i18n/messages/dashboard";
@@ -47,14 +48,15 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
  * src/lib/overviewMoney.ts); the day's list from the bookings already polled
  * for the calendar, so it never waits for the figures.
  */
-export default function DashboardOverview({ onViewAllBookings, notices }: { onViewAllBookings?: () => void; notices?: ReactNode }) {
+export default function DashboardOverview({ onViewAllBookings, onManage, notices }: { onManage?: (booking: Booking) => void; onViewAllBookings?: () => void; notices?: ReactNode }) {
   const { staff, currency, listingLive } = useBusinessContext();
   const t = useT(messages);
   const { locale } = useLocale();
   const money = useCallback((minor: number) => formatMoney(minor, currency), [currency]);
   const [bookings, setBookings] = useState<Booking[] | null>(null);
   const [userId, setUserId] = useState("");
-  const [summary, setSummary] = useState<OverviewSummary | null>(null);
+  const [diaryFailed,setDiaryFailed] = useState(false);
+  const [summary, setSummary] = useState<(OverviewSummary & { waiting?: { day:string; total:number }[] }) | null>(null);
   const [summaryFailed, setSummaryFailed] = useState(false);
   const [selected, setSelected] = useState<Booking | null>(null);
   const [confirming, setConfirming] = useState<Booking | null>(null);
@@ -78,7 +80,7 @@ export default function DashboardOverview({ onViewAllBookings, notices }: { onVi
       const user = await getSupabaseUser();
       if (!user?.id || cancelled) return;
       setUserId(user.id);
-      unsubscribe = subscribeBusinessBookings(user.id, setBookings);
+      unsubscribe = subscribeBusinessBookings(user.id, rows => { if (!cancelled) { setBookings(rows); setDiaryFailed(false); } }, () => { if (!cancelled) setDiaryFailed(true); });
     })();
     return () => {
       cancelled = true;
@@ -218,6 +220,17 @@ export default function DashboardOverview({ onViewAllBookings, notices }: { onVi
 
   return (
     <div className="flex flex-col gap-6 md:gap-8">
+      {diaryFailed && <p role="alert">{locale === "tr" ? "Takvim güncellenemedi. Sayfayı yenileyin." : "The diary couldn’t refresh. Reload before relying on availability."}</p>}
+      {bookings && <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label={locale === "tr" ? "Bugün" : "Today"}>
+        {[
+          [locale === "tr" ? "Bugün" : "Today’s visits", todays.filter(b => b.status !== "no_show").length],
+          [locale === "tr" ? "Kalan" : "Still to come", todays.filter(b => ACTIVE_STATUSES.includes(b.status) && b.start > now).length],
+          [locale === "tr" ? "Tamamlanan" : "Completed", todays.filter(b => b.status === "completed").length],
+          [locale === "tr" ? "Bekleyen ödeme" : "Pending payments", todays.filter(b => b.paymentStatus === "pending").length],
+        ].map(([label,value]) => <div key={label} className="rounded-xl border border-stone-200 bg-white px-4 py-3">
+          <p className="text-xs font-medium text-stone-600">{label}</p><strong className="text-2xl tabular-nums">{value}</strong>
+        </div>)}
+      </div>}
       {/* 1. Today */}
       <section aria-labelledby="ov-today" className="card-soft p-4 sm:p-6" data-overview="today">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -322,6 +335,7 @@ export default function DashboardOverview({ onViewAllBookings, notices }: { onVi
       </section>
 
       {/* 2. Takings */}
+      {bookings && <DiaryReport rows={all} currency={currency} today={today} waiting={summary?.waiting} />}
       <section aria-labelledby="ov-money" data-overview="money">
         <div className="flex items-baseline justify-between gap-3">
           <h2 id="ov-money" className="font-playfair text-2xl">{t("money.title")}</h2>
@@ -424,7 +438,7 @@ export default function DashboardOverview({ onViewAllBookings, notices }: { onVi
           booking={selected}
           onClose={() => setSelected(null)}
           onMarkDone={canMarkDone(selected) ? () => setConfirming(selected) : undefined}
-          onOpenCalendar={() => { setSelected(null); onViewAllBookings?.(); }}
+          onOpenCalendar={() => { setSelected(null); if (onManage) onManage(selected); else onViewAllBookings?.(); }}
           money={money}
           t={t}
           locale={locale}

@@ -96,11 +96,13 @@ type ClientOrder = {
 
 export default function ClientsManager({
   onBookNow,
+  startAdding,
   marketing,
   onMarketingChange,
   onImport,
 }: {
-  onBookNow?: (client: Client) => void;
+  startAdding?: boolean;
+  onBookNow?: (client: Client, previous?: Booking) => void;
   /** CRM: per-client consent / opt-out state from /api/crm/overview. */
   marketing?: Record<string, CrmClientMarketing>;
   onMarketingChange?: (clientId: string, channel: "email" | "sms", consent: CrmConsentInfo) => void;
@@ -113,7 +115,7 @@ export default function ClientsManager({
   const { locale } = useLocale();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(Boolean(startAdding));
   const [activeProfileTab, setActiveProfileTab] = useState<ProfileTab>("appointments");
   const [isEditingNotes, setIsEditingNotes] = useState(false);
   const [tempNotes, setTempNotes] = useState("");
@@ -272,7 +274,11 @@ export default function ClientsManager({
 
   const clientBookings = selectedClient
     ? bookings
-        .filter((b) => (b.customerEmail || "").toLowerCase().trim() === (selectedClient.email || "").toLowerCase().trim())
+        .filter((b) => selectedClient.email?.trim()
+          ? b.customerEmail?.toLowerCase().trim() === selectedClient.email.toLowerCase().trim()
+          : Boolean(selectedClient.phone?.replace(/\D/g, "")) &&
+            b.customerPhone?.replace(/\D/g, "") === selectedClient.phone.replace(/\D/g, "") &&
+            b.customerName.trim().toLowerCase() === selectedClient.name.trim().toLowerCase())
         .sort((a, b) => b.start - a.start)
     : [];
 
@@ -584,7 +590,7 @@ export default function ClientsManager({
                   {onBookNow && (
                     <button
                       type="button"
-                      onClick={() => onBookNow(selectedClient)}
+                      onClick={() => onBookNow(selectedClient, clientBookings.find(b => b.status === "completed"))}
                       className="min-h-[44px] bg-accent/10 text-accent-ink font-bold px-4 py-2 rounded-lg text-xs tracking-wider uppercase transition shadow-sm flex items-center gap-1.5 btn-hover"
                     >
                       <CalendarPlus size={14} /> {t("clients.bookNow")}

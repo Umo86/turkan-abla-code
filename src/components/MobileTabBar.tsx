@@ -44,6 +44,7 @@ export interface MobileTabGroup {
 export default function MobileTabBar({
   groups,
   primaryIds,
+  quickAction,
   active,
   onSelect,
   label,
@@ -57,6 +58,7 @@ export default function MobileTabBar({
   groups: MobileTabGroup[];
   /** The tabs that sit in the bar. Omit when every tab fits (five or fewer). */
   primaryIds?: string[];
+  quickAction?: { label: string; run: () => void };
   active: string;
   onSelect: (id: string) => void;
   label: string;
@@ -123,12 +125,15 @@ export default function MobileTabBar({
     }
   };
 
-  const columns = primary.length + (hasMore ? 1 : 0);
+  const columns = primary.length + Number(Boolean(quickAction)) + (hasMore ? 1 : 0);
 
   return (
     <>
       <nav aria-label={label} data-tab-bar className="fixed inset-x-0 bottom-0 z-40 border-t border-black/[.12] bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
         <ul className="grid h-16 px-1" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+          {quickAction && <li className="col-start-3 row-start-1 flex items-center justify-center">
+            <button type="button" aria-label={quickAction.label} onClick={quickAction.run} className="flex h-12 w-12 items-center justify-center rounded-full bg-[#dfb969] text-3xl text-black shadow-sm">+</button>
+          </li>}
           {primary.map(({ id, label: text, shortLabel, icon: Icon, locked }) => {
             const isActive = id === active;
             return (

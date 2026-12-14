@@ -39,7 +39,7 @@ const NOTICE_KEYS: Record<string, "notice.creditsExhausted.email" | "notice.cred
  * dashboard page only renders for the OWNER (role "business"; staff are sent
  * to /staff/dashboard) and every /api/crm route re-checks that.
  */
-export default function CrmTab({ onBookNow, initialSubTab }: { onBookNow?: (client: Client) => void; initialSubTab?: CrmSubTab }) {
+export default function CrmTab({ onBookNow, initialSubTab, startAdding }: { startAdding?: boolean; onBookNow?: (client: Client, previous?: import("@/lib/bookings").Booking) => void; initialSubTab?: CrmSubTab }) {
   const t = useT(crmMessages);
   const { locale } = useLocale();
   const searchParams = useSearchParams();
@@ -146,7 +146,7 @@ export default function CrmTab({ onBookNow, initialSubTab }: { onBookNow?: (clie
 
       {sub === "clients" && (
         <ClientsManager
-          onBookNow={onBookNow}
+          startAdding={startAdding} onBookNow={onBookNow}
           marketing={overview?.clients}
           onImport={() => setImporting(true)}
           onMarketingChange={(clientId, channel, consent) =>

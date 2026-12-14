@@ -7,7 +7,8 @@ import { useSupabaseUser } from "@/hooks/useSupabaseUser";
 import { getSupabaseAccessToken, signOutWithSupabase } from "@/lib/supabaseAuth";
 import Link from "next/link";
 import type { ComponentType } from "react";
-import { Settings, Package, Calendar, CalendarOff, User, Upload, Users, Contact, LayoutDashboard, Tag, LogOut, ShoppingBag, Rocket, Briefcase, Percent, Banknote, ClipboardList, X, ExternalLink, Lock, Sparkles, Ticket, ChevronDown, CircleUser, Star } from "lucide-react";
+import type { DiaryRequest } from "@/components/BookingCalendar";
+import { CalendarPlus, UserPlus, Settings, Package, Calendar, CalendarOff, User, Upload, Users, Contact, LayoutDashboard, Tag, LogOut, ShoppingBag, Rocket, Briefcase, Percent, Banknote, ClipboardList, X, ExternalLink, Lock, Sparkles, Ticket, ChevronDown, CircleUser, Star } from "lucide-react";
 import { downscaleImage } from "@/lib/imageResize";
 import MobileTabBar from "@/components/MobileTabBar";
 import DashboardHelpLinks, { useDashboardHelpLinks } from "@/components/DashboardHelpLinks";
@@ -48,7 +49,7 @@ const TimeOffManager = dynamic(() => import("@/components/TimeOffManager"), { lo
 import UpgradeBanner from "@/components/UpgradeBanner";
 import SetupReturnBar from "@/components/SetupReturnBar";
 import { type PlanId } from "@/lib/plans";
-import { BUSINESS_PHONE_TABS, resolveBusinessTab, visibleBusinessNav, type BusinessTabId } from "@/lib/dashboardNav";
+import { BUSINESS_NAV, BUSINESS_PHONE_TABS, resolveBusinessTab, visibleBusinessNav, type BusinessTabId } from "@/lib/dashboardNav";
 const ServiceCatalogue = dynamic(() => import("@/components/ServiceCatalogue"), { loading: () => <TabSkeleton /> });
 const ShippingSettingsPanel = dynamic(() => import("@/components/ShippingSettingsPanel"), { loading: () => <TabSkeleton className="mb-6 h-48" /> });
 const BillingPanel = dynamic(() => import("@/components/BillingPanel"), { loading: () => <TabSkeleton className="mb-6 h-48" /> });
@@ -216,6 +217,20 @@ function BusinessDashboardContent() {
   const initialTab = searchParams.get("tab");
   const [activeTab, setActiveTab] = useState<TabId>(() => resolveBusinessTab(initialTab));
 
+  const [expanded, setExpanded] = useState<string[]>(() => BUSINESS_NAV.filter(g => g.items.includes(activeTab)).map(g => g.group));
+  const [diary, setDiary] = useState<DiaryRequest>();
+  const [addClient, setAddClient] = useState(false);
+  const openDiary = (request: DiaryRequest) => {
+    setDiary(request);
+    setActiveTab("calendar");
+  };
+  const tr = locale === "tr";
+  const newLabel = tr ? "Yeni randevu" : "New appointment";
+  useEffect(() => {
+    if (activeTab !== "calendar") setDiary(undefined);
+    if (activeTab !== "clients") setAddClient(false);
+  }, [activeTab]);
+
   // Which plan this business is on - decides whether paid-only tabs (the
   // online shop) appear at all. Server still enforces it; hiding the tab just
   // avoids showing someone a door that will not open.
@@ -349,7 +364,7 @@ function BusinessDashboardContent() {
   }, [dashboardLoading, navItemCount]);
   useEffect(() => {
     sidebarNavRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
-  }, [activeTab, dashboardLoading, navItemCount]);
+  }, [activeTab, dashboardLoading, navItemCount, expanded]);
   const userId = user?.id ?? null;
   const retryLoad = useCallback(() => {
     if (!profile) setRoleAttempt((value) => value + 1);
@@ -494,6 +509,7 @@ function BusinessDashboardContent() {
         active={activeTab}
         onSelect={(id) => setActiveTab(id as TabId)}
         primaryIds={[...BUSINESS_PHONE_TABS]}
+        quickAction={{ label: newLabel, run: () => openDiary({}) }}
         moreLabel={t("shell.nav.more")}
         moreTitle={t("shell.nav.moreTitle")}
         closeLabel={t("action.close")}
@@ -556,8 +572,14 @@ function BusinessDashboardContent() {
           >
             {navGroups.map(({ group, items }, gi) => (
               <div key={group} className={gi === 0 ? "" : "mt-2"}>
-                <p className="px-3 pb-0.5 pt-2 text-xs font-medium uppercase tracking-[0.2em] text-white/55">{t(`shell.nav.group.${group}`)}</p>
-                <ul>
+                {group === "grow" || group === "sell" ? (
+                  <button type="button" aria-expanded={expanded.includes(group)}
+                    onClick={() => setExpanded(old => old.includes(group) ? old.filter(g => g !== group) : [...old,group])}
+                    className="flex min-h-11 w-full items-center justify-between px-3 text-sm text-white">
+                    {t(`shell.nav.group.${group}`)} <ChevronDown size={16} />
+                  </button>
+                ) : <p className="px-3 pb-0.5 pt-2 text-xs font-medium uppercase tracking-[0.2em] text-white/55">{t(`shell.nav.group.${group}`)}</p>}
+                <ul hidden={(group === "grow" || group === "sell") && !expanded.includes(group)}>
                   {items.map(({ id, state }) => {
                     const Icon = TAB_ICONS[id];
                     const isActive = activeTab === id;
@@ -626,6 +648,19 @@ function BusinessDashboardContent() {
           <h1 className="font-playfair text-[1.75rem] leading-tight md:text-[2.25rem]">{t(tabTitleKey(activeTab))}</h1>
         </header>
 
+        {activeTab === "overview" && (
+          <section className="mb-5 flex flex-wrap gap-2 rounded-2xl bg-[#171512] p-3 sm:p-4">
+            <button type="button" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#e1bc76] px-5 text-sm font-semibold text-black hover:bg-[#f0d69e] sm:w-auto" onClick={() => openDiary({})}>
+              <CalendarPlus size={18} />{newLabel}
+            </button>
+            <button type="button" className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-white/30 px-2 text-sm text-white hover:bg-white/10 sm:flex-none sm:px-5" onClick={() => { setAddClient(true); setActiveTab("clients"); }}>
+              <UserPlus size={16} />{tr ? "Müşteri ekle" : "Add client"}
+            </button>
+            <button type="button" className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-white/30 px-2 text-sm text-white hover:bg-white/10 sm:flex-none sm:px-5" onClick={() => setActiveTab("timeoff")}>
+              <CalendarOff size={16} />{tr ? "İzin ekle" : "Block days"}
+            </button>
+          </section>
+        )}
         <EmailVerificationBanner />
         {logoError && (
           <div role="alert" className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600">
@@ -661,6 +696,7 @@ function BusinessDashboardContent() {
               {setupBelow !== true && checklist}
               <DashboardOverview
                 onViewAllBookings={() => setActiveTab("calendar")}
+                onManage={(booking) => openDiary({ booking })}
                 notices={
                   <div className="empty:hidden">
                     {setupBelow === true && checklist}
@@ -677,14 +713,14 @@ function BusinessDashboardContent() {
         })()}
         </div>
         {setupReturn && activeTab !== "overview" && <SetupReturnBar onBack={() => setActiveTab("overview")} />}
-        {activeTab === "calendar" && <BookingCalendar hours={calendarHours} />}
+        {activeTab === "calendar" && <BookingCalendar hours={calendarHours} request={diary} onConsumed={() => setDiary(undefined)} />}
         {activeTab === "growth" && <GrowthChannels />}
         {activeTab === "jobs" && showJobs && <BusinessJobsTab onOpenCalendar={() => setActiveTab("calendar")} />}
         {activeTab === "business-services" && <PartnerOffers />}
         {activeTab === "discounts" && <DiscountsManager />}
         {activeTab === "services" && <ServiceCatalogue plan={plan} onGoToStaff={() => setActiveTab("staff")} />}
         {/* "clients" stays the tab id (?tab=clients links); it is the CRM now. */}
-        {activeTab === "clients" && <CrmTab onBookNow={() => setActiveTab("calendar")} />}
+        {activeTab === "clients" && <CrmTab initialSubTab={addClient ? "clients" : undefined} startAdding={addClient} onBookNow={(client, previous) => openDiary({ client, previous })} />}
         {activeTab === "reviews" && <ReviewsManager />}
         {activeTab === "staff" && <StaffManager />}
         {activeTab === "timeoff" && <TimeOffManager canPickStaff team={staff.map((member) => ({ id: String(member.id), name: member.name }))} />}

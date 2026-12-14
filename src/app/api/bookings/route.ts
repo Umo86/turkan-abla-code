@@ -1012,6 +1012,10 @@ export async function POST(request: Request) {
       const slotMoved =
         dateStr !== String(booking.date_str) || time !== String(booking.time_str) || staffId !== String(booking.staff_id || "");
 
+      if (slotMoved && (await fetchStaffTimeOff(admin, String(booking.business_id), staffId, dateStr)).length) {
+        return NextResponse.json({ error: t("bookings.staffAway") }, { status: 409 });
+      }
+
       // Slot move first: reschedule_booking holds the day lock and re-checks the
       // overlap, so if the slot is gone nothing else has been written yet.
       // S3: a customer cancel may have landed during the checks above.
@@ -1040,8 +1044,8 @@ export async function POST(request: Request) {
             ? {}
             : {
                 customer_name: String(fields.customerName || booking.customer_name || "").slice(0, 120),
-                customer_email: String(fields.customerEmail || booking.customer_email || "").slice(0, 160),
-                customer_phone: fields.customerPhone ? contactPhone(fields.customerPhone, await businessCountry(String(booking.business_id))) : String(booking.customer_phone || "").slice(0, 24),
+                customer_email: String(fields.customerEmail ?? booking.customer_email ?? "").slice(0, 160),
+                customer_phone: fields.customerPhone === "" ? "" : fields.customerPhone ? contactPhone(fields.customerPhone, await businessCountry(String(booking.business_id))) : String(booking.customer_phone || "").slice(0, 24),
               }),
           staff_name: bookableStaff.name,
           // Customer-made bookings keep the service, price and duration they
@@ -1083,7 +1087,7 @@ export async function POST(request: Request) {
         try {
           await sendBookingRescheduleEmail({
             ...emailPayload(booking),
-            customerEmail: customerMade ? String(booking.customer_email || "") : String(fields.customerEmail || booking.customer_email || ""),
+            customerEmail: customerMade ? String(booking.customer_email || "") : String(fields.customerEmail ?? booking.customer_email ?? ""),
             customerName: customerMade ? String(booking.customer_name || "") : String(fields.customerName || booking.customer_name || ""),
             staffName: bookableStaff.name,
             serviceName: String(service.name),

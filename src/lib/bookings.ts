@@ -222,7 +222,8 @@ export async function fetchSlotsForBusinessDay(
 
 export function subscribeBusinessBookings(
   businessId: string,
-  cb: (bookings: Booking[]) => void
+  cb: (bookings: Booking[]) => void,
+  onUnavailable?: () => void
 ): () => void {
   const supabase = createClient();
 
@@ -230,7 +231,10 @@ export function subscribeBusinessBookings(
     const { data, error } = await supabase.from("bookings").select("*").eq("business_id", businessId);
     // Surface failures instead of silently rendering an empty calendar - an
     // RLS/grant change that blocks this read must be visible, not "no bookings".
-    if (error) console.error("Business bookings load failed:", error.message);
+    if (error) {
+      console.error("Business bookings load failed:", error.message);
+      if (onUnavailable) { onUnavailable(); return; }
+    }
     cb((data ?? []).map(mapBooking));
   };
   void load();
