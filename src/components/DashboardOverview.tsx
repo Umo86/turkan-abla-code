@@ -92,7 +92,11 @@ export default function DashboardOverview({ onViewAllBookings, notices }: { onVi
       if (!token) throw new Error("token");
       const response = await fetch("/api/business/overview", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
       if (!response.ok) throw new Error("load");
-      setSummary((await response.json()) as OverviewSummary);
+      const next: OverviewSummary = await response.json();
+      if (!next?.month || !next.week || !next.todayPeriod || !Array.isArray(next.months)) {
+        throw new Error("incomplete_overview");
+      }
+      setSummary(next);
       setSummaryFailed(false);
     } catch {
       setSummaryFailed(true);

@@ -282,8 +282,8 @@ function CustomerAuthInner() {
         body: JSON.stringify({ email: cleanEmail }),
       });
       const checkData = await checkRes.json().catch(() => ({}));
-      if (!checkRes.ok) {
-        setError(typeof checkData.error === "string" && checkData.error ? checkData.error : t("auth.error.registerFailed"));
+      if (!checkRes.ok || typeof checkData?.available !== "boolean") {
+        setError(typeof checkData?.error === "string" && checkData.error ? checkData.error : t("auth.error.registerFailed"));
         return;
       }
       if (checkData.available === false) {
@@ -394,6 +394,7 @@ function CustomerAuthInner() {
       <label htmlFor="customer-register-first-name" className="mb-2 block text-sm font-medium text-gray-800">{tv("register.firstName")}</label>
       <input
         id="customer-register-first-name"
+        disabled={!login.ready}
         type="text"
         autoComplete="given-name"
         autoCapitalize="words"
@@ -565,7 +566,7 @@ function CustomerAuthInner() {
                 )}
               </motion.form>
             ) : (
-              <motion.form key="register" ref={formRef} noValidate initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} onSubmit={handleRegister} className="space-y-5" data-screen="register">
+              <motion.form inert={!login.ready} key="register" ref={formRef} noValidate initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} onSubmit={handleRegister} className="space-y-5" data-screen="register">
                 <p className="text-[15px] text-gray-600">{tv(bookingReturn ? "register.returnToBooking" : "register.subtitle")}</p>
                 {firstNameField}
                 <div data-field="email">

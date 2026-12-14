@@ -30,7 +30,7 @@ export default function SearchForm() {
   useEffect(() => {
     // Use the visitor's calendar date, including across DST and month changes.
     const now = new Date();
-    setDays(Array.from({ length: 30 }, (_, offset) =>
+    setDays(Array.from({ length: 14 }, (_, offset) =>
       new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + offset)).toISOString().slice(0, 10)));
     let cancelled = false;
     fetch("/api/locations")

@@ -605,8 +605,9 @@ export default function BusinessStartWizard() {
         body: JSON.stringify({ email, phone: mobile, accountType: "business" }),
       });
       const checkData = await check.json().catch(() => ({}));
-      if (checkData.available === false && checkData.field === "phone") { showAccountErrors({ mobile: "phone_taken" }); return; }
+      if (checkData?.available === false && checkData.field === "phone") { showAccountErrors({ mobile: "phone_taken" }); return; }
       if (!check.ok) { setAlert(check.status === 429 ? t("acc.rateLimit") : t("acc.createFailed")); return; }
+      if (typeof checkData?.available !== "boolean") { setAlert(t("acc.createFailed")); return; }
       if (checkData.available === false && checkData.pending === true) {
         // Signed up before but never entered the code: a sign-in code verifies it.
         await requestLoginCode(email);

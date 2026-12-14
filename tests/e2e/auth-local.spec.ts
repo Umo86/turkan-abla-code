@@ -57,3 +57,18 @@ test("switching sign-in and registration keeps the email and explains the bookin
   await page.locator('button[aria-pressed="false"]').filter({hasText:"Sign in"}).click();
   await expect(page.locator("#customer-login-email")).toHaveValue("changed@example.test");
 });
+
+for (const portal of ["business", "customer"]) {
+  test(portal + " sign-in keeps the email and offers a retry if account lookup fails", async ({page}) => {
+    await page.goto(portal === "business" ? "/business/login" : "/customer");
+    const email = page.locator("#" + portal + "-login-email");
+    await email.fill("returning@example.test");
+    const check = page.waitForRequest("**/api/auth/check-availability");
+    await email.press("Enter");
+    expect((await check).postDataJSON()).toEqual({ email: "returning@example.test" });
+    await expect(page.locator("form [role=alert]").first()).toBeVisible();
+    await expect(email).toBeEnabled();
+    await expect(email).toHaveValue("returning@example.test");
+    await expect(page.locator("#" + portal + "-login-code")).toHaveCount(0);
+  });
+}

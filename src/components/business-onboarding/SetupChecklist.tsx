@@ -105,7 +105,12 @@ export default function SetupChecklist({ onNavigate, ownerName, onReady }: { onN
       const token = await getSupabaseAccessToken();
       const response = await fetch("/api/account/business-setup", { headers: { Authorization: `Bearer ${token}` } });
       if (!response.ok) throw new Error("load");
-      setData(await response.json());
+      const setup: SetupResponse = await response.json();
+      // A partial setup response must not take down the entire owner dashboard.
+      const input = setup?.checklistInput;
+      if (!input?.extra || !input.matching || !Array.isArray(input.services) ||
+          !setup.values || !Array.isArray(setup.dismissed)) throw new Error("incomplete_setup");
+      setData(setup);
       setLoadFailed(false);
     } catch {
       setLoadFailed(true);
