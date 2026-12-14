@@ -12,12 +12,13 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 const { homeMessages } = await import("../src/lib/i18n/messages/home.ts");
 const mapbox = await import("../src/lib/mapbox.ts");
 
-test("studio hero has a mobile portrait and a second desktop image, search and offers", () => {
+test("studio hero has one responsive image, search and offers", () => {
   const home = read("src/app/page.tsx");
   const css = read("src/app/studio.css");
-  assert.match(home, /left-photo.*1px, 40vw/);
-  assert.match(home, /right-photo.*100vw, 40vw.*preload fetchPriority="high"/);
-  assert.match(css, /@media [^{]*760px[\s\S]*?\.left-photo[^{}]*{\s*display: none/);
+  const hero = home.slice(home.indexOf('className="studio-hero"'), home.indexOf("<CategoryGrid"));
+  assert.equal((hero.match(/<Image\b/g) || []).length, 1);
+  assert.match(hero, /sizes="100vw".*preload fetchPriority="high"/);
+  assert.match(css, /@media [^{]*760px[\s\S]*?\.studio-photo img[^{}]*{\s*object-position:/);
   assert.match(home, /<h1>.*<em>.*<\/h1>/);
   assert.match(home, /<SearchForm \/>/);
   assert.match(home, /href="\/offers"/);

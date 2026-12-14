@@ -34,8 +34,9 @@ export default async function Home() {
   return (
     <main className="min-h-screen bg-background">
       <section className="studio-hero" data-on-dark>
-        <div className="studio-photo left-photo"><Image src="/cat_makeup_1783603340316.jpg" alt="" fill sizes="(max-width: 760px) 1px, 40vw" className="object-cover" /></div>
-        <div className="studio-photo right-photo"><Image src="/vogue_hair.jpg" alt="" fill sizes="(max-width: 760px) 100vw, 40vw" preload fetchPriority="high" className="object-cover" /></div>
+        <div className="studio-photo">
+          <Image src="/hero.jpg" alt="" fill sizes="100vw" className="object-cover" preload fetchPriority="high" />
+        </div>
         <div className="studio-headline">
           <p className="eyebrow">{t("home.hero.eyebrow")}</p>
           <h1>{t("home.hero.title")} <em>{t("home.hero.highlight")}</em></h1>

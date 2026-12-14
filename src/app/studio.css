@@ -114,21 +114,26 @@
 }
 .studio-photo {
   position: absolute;
-  inset: 0 auto 0 0;
-  width: 39%;
-  opacity: 0.87;
-  mask-image: linear-gradient(90deg, black 21%, transparent 99%);
+  inset: 0;
 }
-.left-photo img {
-  object-position: 66% 45%;
+.studio-photo img {
+  object-position: 50% 39%;
 }
-.right-photo {
-  left: auto;
-  right: 0;
-  mask-image: linear-gradient(270deg, black 15%, transparent 98%);
+.studio-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #080808e6, #080808a6 37%, transparent 59%);
 }
-.right-photo img {
-  object-position: 50% 35%;
+@media (min-width: 761px) {
+  .studio-headline {
+    justify-self: start;
+    width: 52%;
+  }
+  .studio-headline p:last-child {
+    max-width: 90%;
+    margin: auto;
+  }
 }
 .studio-headline {
   position: relative;
@@ -434,18 +439,18 @@
   .studio-hero {
     min-height: 325px;
     display: block;
-    padding: 105px 0 74px;
+    padding: 126px 0 74px;
   }
-  .left-photo,
   .studio-rail,
   .studio-auth:before,
   .studio-auth:after {
     display: none;
   }
-  .right-photo {
-    width: 100%;
-    mask-image: linear-gradient(black, #0006 39%, #0002 84%);
-    opacity: 0.92;
+  .studio-photo img {
+    object-position: 60% 40%;
+  }
+  .studio-photo::after {
+    background: linear-gradient(transparent 5%, #080808aa 45%, #080808ed 90%);
   }
   .studio-headline .eyebrow {
     font-size: 9px;
