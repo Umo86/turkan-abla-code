@@ -1,5 +1,8 @@
 import "server-only";
 
+import { isDeepStrictEqual } from "node:util";
+import { hasRefundHold } from "@/lib/giftCardRefund";
+import { giftCardCredit, giftRecipientEmail } from "@/lib/giftCards";
 import { createHash, randomUUID } from "node:crypto";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { calculateCheckoutQuote, loyaltyPointsToMinor, type CheckoutBenefit } from "@/lib/checkout";
@@ -84,6 +87,11 @@ export async function buildTrustedCheckout(customerId: string, raw: CheckoutInpu
   if (!productRows || productRows.length !== productIds.length) throw new Error("A product in your basket no longer exists.");
   const products = productRows.map((row) => rowToProduct(row as Record<string, unknown>));
 
+  const giftEmail = giftRecipientEmail(raw.recipient?.email);
+  if (giftEmail === null) throw new Error("Enter one valid recipient email address.");
+  const recipient = products.some(product => product.kind === "gift_card") && giftEmail
+    ? { email: giftEmail, name: String(raw.recipient?.name || "").slice(0, 120), message: String(raw.recipient?.message || "").slice(0, 500) }
+    : undefined;
   const requested = products.map((product) => ({ product, quantity: itemMap.get(product.id)! }));
   for (const { product, quantity } of requested) {
     if (product.kind === "physical" && product.stock - product.stockReserved < quantity) throw new Error(`${product.name} does not have enough stock.`);
@@ -105,6 +113,7 @@ export async function buildTrustedCheckout(customerId: string, raw: CheckoutInpu
   let benefitReservation: Record<string, unknown> | null = null;
   let maximumMinor = 0;
   const eligibleSubtotal = requested.filter(({ product }) => product.kind !== "gift_card").reduce((sum, item) => sum + effectivePriceMinor(item.product) * item.quantity, 0);
+  if (raw.benefit && !eligibleSubtotal) throw new Error("Discounts, gift cards and points cannot pay for gift cards.");
   if (raw.benefit?.type === "promotion") {
     const code = String(raw.benefit.code || "").trim().toUpperCase();
     const promotion = await findPromotionByCode(businessId, code);
@@ -122,10 +131,13 @@ export async function buildTrustedCheckout(customerId: string, raw: CheckoutInpu
     // are ignored), so "ABCD-1234-..." from the email works as typed.
     const codeHash = hashGiftCardCode(String(raw.benefit.code || ""));
     const { data: gift } = await admin.from("gift_cards").select("*").eq("code_hash", codeHash).maybeSingle();
-    const expiresAt = gift?.expires_at === null || gift?.expires_at === undefined ? null : Number(gift.expires_at);
-    if (!gift || gift.business_id !== businessId || gift.status !== "active" || (expiresAt !== null && expiresAt <= Date.now())) throw new Error("This gift card is not valid.");
-    maximumMinor = Math.min(Number(gift.balance_minor) - Number(gift.reserved_minor || 0), Math.max(0, Number(raw.benefit.amountMinor) || eligibleSubtotal));
-    if (maximumMinor <= 0) throw new Error("This gift card has no available balance.");
+    if (!gift || hasRefundHold(gift.history)) throw new Error("This gift card is not valid.");
+    maximumMinor = giftCardCredit({
+      businessId: String(gift.business_id), currency: String(gift.currency), status: String(gift.status),
+      balanceMinor: Number(gift.balance_minor), reservedMinor: Number(gift.reserved_minor ?? 0),
+      expiresAt: gift.expires_at == null ? null : Number(gift.expires_at),
+    }, businessId, products[0].currency, eligibleSubtotal, raw.benefit.amountMinor);
+    if (maximumMinor <= 0) throw new Error("This gift card is not valid.");
     benefitReservation = { type: "gift_card", giftCardId: gift.id };
   } else if (raw.benefit?.type === "loyalty") {
     const points = Math.floor(Number(raw.benefit.points));
@@ -146,7 +158,7 @@ export async function buildTrustedCheckout(customerId: string, raw: CheckoutInpu
   // as-is to a Stripe account of a different currency.
   const payable = Boolean(vendor?.chargesEnabled && vendor.onlinePayments && vendor.cardEnabled && quote.currency.toLowerCase() === vendor.currency);
   return {
-    input: { ...raw, businessId, items: [...itemMap].map(([productId, quantity]) => ({ productId, quantity })) },
+    input: { ...raw, recipient, businessId, items: [...itemMap].map(([productId, quantity]) => ({ productId, quantity })) },
     quote, products, benefitReservation, shippingSettings,
     customerTier,
     connectAccountId: payable && vendor ? vendor.accountId : null,
@@ -213,7 +225,18 @@ export async function reserveCheckout(customerId: string, trusted: TrustedChecko
   if (error) throw new Error(error.message);
   // The function returns the EXISTING order untouched when the idempotency key
   // has been used before - callers see that as order.id !== the id we minted.
-  return rowToOrder(data as Record<string, unknown>);
+  const order = rowToOrder(data as Record<string, unknown>);
+  // Reuse only the same checkout. A changed basket must get its own reservation.
+  if (order.id !== orderId && (order.businessId !== trusted.input.businessId ||
+      order.customerId !== customerId || order.orderStatus === "cancelled" ||
+      !isDeepStrictEqual(order.quote, trusted.quote) ||
+      !isDeepStrictEqual(order.benefitReservation, trusted.benefitReservation) ||
+      !isDeepStrictEqual(order.fulfillment, {
+        method: trusted.input.fulfillment,
+        shippingAddress: trusted.input.shippingAddress || null,
+        recipient: trusted.input.recipient || null,
+      }))) throw new Error("Your basket changed. Please start checkout again.");
+  return order;
 }
 
 export async function releaseOrderReservation(orderId: string, paymentStatus: "failed" | "expired" = "failed") {

@@ -7,6 +7,7 @@ import { apiMessages } from "@/lib/i18n/messages/api";
 import { formatMoney } from "@/lib/i18n/format";
 import { isValidRedeemAmountMinor, normalizeGiftCardCode } from "@/lib/giftCards";
 import { checkGiftCard, redeemGiftCardInPerson, type RedeemResult } from "@/lib/giftCardsServer";
+import { isUuid } from "@/lib/commerceRows";
 import { resolveBusinessActor } from "@/lib/businessActorServer";
 
 /**
@@ -38,7 +39,10 @@ export async function POST(request: Request) {
       if (!isValidRedeemAmountMinor(body.amountMinor)) {
         return NextResponse.json({ error: t("giftCards.redeem.amountInvalid") }, { status: 400 });
       }
-      result = await redeemGiftCardInPerson({ businessId: actor.businessId, code, amountMinor: body.amountMinor, actorId: actor.actorId });
+      if (typeof body.requestId !== "string" || !isUuid(body.requestId)) {
+        return NextResponse.json({ error: t("giftCards.redeem.refresh") }, { status: 400 });
+      }
+      result = await redeemGiftCardInPerson({ businessId: actor.businessId, code, amountMinor: body.amountMinor, actorId: actor.actorId, requestId: body.requestId });
     } else {
       result = await checkGiftCard(actor.businessId, code);
     }

@@ -1,5 +1,6 @@
 "use client";
 
+import { giftRecipientEmail, maskGiftCardCode } from "@/lib/giftCards";
 import { formatServicePrice } from "@/lib/i18n/format";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { ANY_AVAILABLE_ID, findProviderFromQuery, withAnyAvailable } from "@/lib/bookableTeam";
@@ -263,7 +264,7 @@ export default function BusinessProfile({ id, initialPayload = null }: { id: str
   // uuid resolved by /api/businesses; falls back to the URL segment only until
   // the fetch lands (or for the dev-only mock listings).
   const businessId = String(dbBusiness?.businessId || id);
-  const { businessName, staff, products, discountCodes, setDiscountCodes, giftCards, setGiftCards, clients, setClients, publicProfile, specialOffers, ratingSum, ratingCount } = activeData;
+  const { businessName, staff, products, discountCodes, setDiscountCodes, publicProfile, specialOffers, ratingSum, ratingCount } = activeData;
   const realRatingAvg = ratingAverage(ratingSum, ratingCount);
   const goodToKnow = (dbBusiness?.goodToKnow ?? null) as null | { cancellation: string; cancellationCustom?: string; noticeDays?: number; cancellationPreset?: string; deposit: string; qualifications: string; languages: string[]; accessibility: string[]; email: string; serviceArea: PublicServiceArea | null };
   // r39: what the business entered at registration, worded for customers.
@@ -302,20 +303,13 @@ export default function BusinessProfile({ id, initialPayload = null }: { id: str
   const [giftCardInput, setGiftCardInput] = useState("");
   const [appliedGiftCard, setAppliedGiftCard] = useState<{value: number, code: string} | null>(null);
 
-  const [loyaltyCardInput, setLoyaltyCardInput] = useState('');
   const [appliedLoyalty, setAppliedLoyalty] = useState<{points: number; cardNumber: string} | null>(null);
 
   const [depositTermsAccepted, setDepositTermsAccepted] = useState(false);
   const [depositTermsExpanded, setDepositTermsExpanded] = useState(false);
 
   // Checkout flow state
-  const [isCheckoutSuccess, setIsCheckoutSuccess] = useState(false);
-  const [generatedGiftCodes] = useState<string[]>([]);
   const [recipientEmail, setRecipientEmail] = useState("");
-  const [profileName, setProfileName] = useState("");
-  const [profileEmail, setProfileEmail] = useState("");
-  const [assignedProfile, setAssignedProfile] = useState(false);
-  const [emailSent, setEmailSent] = useState(false);
   const [fulfillmentChoice, setFulfillmentChoice] = useState<"collection" | "shipping">("collection");
   const [shippingAddress, setShippingAddress] = useState({ name: "", line1: "", city: "", postcode: "", country: "GB" });
   // Field message under the shipping postcode, in the page language.
@@ -357,9 +351,19 @@ export default function BusinessProfile({ id, initialPayload = null }: { id: str
   const [retryQuote, setRetryQuote] = useState(0);
   const [notice, setNotice] = useState("");
   const [quoteState, setQuoteState] = useState<{ input: string; guest?: boolean; quote?: import("@/lib/commerceTypes").CheckoutQuote; error?: string } | null>(null);
+  const hasGiftCard = basket.some(item => item.isGiftCard || item.kind === "gift_card");
   const digital = basket.every(item => item.isGiftCard || item.kind === "gift_card");
   const fulfillment = digital ? "digital" : fulfillmentChoice;
-  const benefit = appliedDiscount ? { type: "promotion", code: appliedDiscount.code }
+  useEffect(() => {
+    if (!hasGiftCard) setRecipientEmail("");
+    if (digital) {
+      setAppliedDiscount(null);
+      setAppliedGiftCard(null);
+      setAppliedLoyalty(null);
+      setBenefitError("");
+    }
+  }, [digital, hasGiftCard]);
+  const benefit = digital ? undefined : appliedDiscount ? { type: "promotion", code: appliedDiscount.code }
     : appliedGiftCard ? { type: "gift_card", code: appliedGiftCard.code }
     : appliedLoyalty ? { type: "loyalty", points: appliedLoyalty.points } : undefined;
   const counts = new Map<string, number>();
@@ -459,9 +463,9 @@ export default function BusinessProfile({ id, initialPayload = null }: { id: str
   };
 
   const handleApplyGiftCard = async () => {
-    const code = giftCardInput.toUpperCase();
+    const code = giftCardInput.trim().toUpperCase();
     setBenefitError("");
-    try { const value = await quoteBenefit({ type: "gift_card", code }); setAppliedGiftCard({ value, code }); setAppliedDiscount(null); setAppliedLoyalty(null); }
+    try { const value = await quoteBenefit({ type: "gift_card", code }); setGiftCardInput(""); setAppliedGiftCard({ value, code }); setAppliedDiscount(null); setAppliedLoyalty(null); }
     catch (err) { setBenefitError(err instanceof Error ? err.message : t("profile.error.giftCardFailed")); }
   };
 
@@ -488,6 +492,11 @@ export default function BusinessProfile({ id, initialPayload = null }: { id: str
   };
   const submitBasket = async () => {
     setCheckoutError("");
+    const deliveryEmail = hasGiftCard ? giftRecipientEmail(recipientEmail) : "";
+    if (deliveryEmail === null) {
+      setCheckoutError(t("basket.invalidRecipient"));
+      return;
+    }
     if (!(await emailGate.ensureVerified())) return;
     if (isRestricted) {
       setCheckoutError(t("profile.error.restricted"));
@@ -524,7 +533,7 @@ export default function BusinessProfile({ id, initialPayload = null }: { id: str
       const body = JSON.stringify({
         ...JSON.parse(quoteInput), expectedTotalMinor: quote.totalMinor,
         shippingAddress: fulfillment === "shipping" ? sendAddress : undefined,
-        recipient: { name: profileName, email: recipientEmail || profileEmail },
+        recipient: deliveryEmail ? { email: deliveryEmail } : undefined,
       });
       if (checkoutAttempt.current.body !== body) checkoutAttempt.current = {body, key: crypto.randomUUID()};
       const response = await fetch("/api/checkout/session", {
@@ -860,14 +869,14 @@ export default function BusinessProfile({ id, initialPayload = null }: { id: str
               <h2 className="mb-8 flex items-center gap-2 font-playfair text-2xl font-bold"><Gift className="text-accent-ink" size={24} /> {t("profile.giftCards")}</h2>
               <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
                 {giftCardProducts.map((product: any) => (
-                  <div key={product.id} className="group cursor-pointer overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition hover:shadow-md" onClick={() => setSelectedProduct(product)}>
+                  <div key={product.id} role="button" tabIndex={0} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedProduct(product); } }} className="group cursor-pointer overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition hover:shadow-md" onClick={() => setSelectedProduct(product)}>
                     <div className="relative h-48 overflow-hidden bg-gray-100">
                       <Image src={product.image || "/cat_spa_1783603359098.jpg"} alt={product.name} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition duration-500 group-hover:scale-105" unoptimized={!optimizerCanFetch(product.image || "/cat_spa_1783603359098.jpg")} />
                       <span className="absolute left-4 top-4 flex items-center gap-1 rounded bg-accent px-3 py-1 text-xs font-bold uppercase tracking-wider text-black shadow-sm"><Gift size={12} /> {t("profile.giftCardBadge")}</span>
                     </div>
                     <div className="p-6 text-center">
                       <h3 className="mb-2 font-bold text-gray-900">{product.name}</h3>
-                      <span className="text-lg font-bold text-gray-900">{money(product.price)}</span>
+                      <span className="text-lg font-bold text-gray-900">{money(product.isOnOffer ? product.offerPrice : product.price)}</span>
                     </div>
                   </div>
                 ))}
@@ -1038,8 +1047,8 @@ export default function BusinessProfile({ id, initialPayload = null }: { id: str
 
       {/* Product Details Modal */}
       {selectedProduct && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col md:flex-row">
+        <div role="dialog" aria-modal="true" aria-label={selectedProduct.name} className="fixed inset-0 bg-black/60 z-[80] flex items-center justify-center p-4 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl w-full max-w-2xl max-h-[92dvh] overflow-y-auto shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col md:flex-row">
             <div className="w-full md:w-1/2 aspect-square md:aspect-auto relative bg-secondary">
               <Image src={selectedProduct.image || "/cat_spa_1783603359098.jpg"} alt={selectedProduct.name} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" unoptimized={!optimizerCanFetch(selectedProduct.image || "/cat_spa_1783603359098.jpg")} />
             </div>
@@ -1074,9 +1083,9 @@ export default function BusinessProfile({ id, initialPayload = null }: { id: str
               </div>
               {(() => {
                 // Cap additions at the units actually available (already net of
-                // other customers' reservations); gift cards are uncapped.
+                // other customers' reservations); gift cards follow the checkout quantity limit.
                 const inBasket = basket.filter((item) => item.id === selectedProduct.id).length;
-                const maxUnits = selectedProduct.isGiftCard ? Number.POSITIVE_INFINITY : Math.max(0, Number(selectedProduct.quantity) || 0);
+                const maxUnits = selectedProduct.isGiftCard ? 99 : Math.max(0, Number(selectedProduct.quantity) || 0);
                 const canAdd = inBasket < maxUnits;
                 return (
                   <button
@@ -1115,8 +1124,8 @@ export default function BusinessProfile({ id, initialPayload = null }: { id: str
       {/* Slide-out Cart */}
       {isBasketOpen && (
         <>
-          <div className="fixed inset-0 bg-black/20 z-50 transition-opacity" onClick={() => setIsBasketOpen(false)} />
-          <div className="fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl z-50 flex flex-col animate-in slide-in-from-right duration-300">
+          <div className="fixed inset-0 bg-black/20 z-[79] transition-opacity" onClick={() => setIsBasketOpen(false)} />
+          <div role="dialog" aria-modal="true" aria-label={t("basket.title")} className="fixed top-0 right-0 h-[100dvh] overflow-y-auto w-full max-w-md bg-white shadow-2xl z-[80] flex flex-col animate-in slide-in-from-right duration-300">
             <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50">
               <h3 className="text-xl font-bold font-playfair flex items-center gap-2">
                 <ShoppingBag size={20} /> {t("basket.title")}
@@ -1126,7 +1135,7 @@ export default function BusinessProfile({ id, initialPayload = null }: { id: str
               </button>
             </div>
             
-            <div className="flex-1 overflow-y-auto p-6 space-y-4 bg-white">
+            <div className="flex-1 shrink-0 min-h-fit p-6 space-y-4 bg-white">
               {notice && <p role="status">{notice}</p>}
               {basket.length === 0 ? (
                 <div className="text-center text-gray-500 mt-20">{t("basket.empty")}</div>
@@ -1142,7 +1151,7 @@ export default function BusinessProfile({ id, initialPayload = null }: { id: str
                   return map;
                 }, new Map()).values()].map(({ item, count }: { item: any; count: number }) => {
                   const unitPrice = item.isOnOffer ? item.offerPrice : item.price;
-                  const maxUnits = item.isGiftCard ? Number.POSITIVE_INFINITY : Math.max(0, Number(item.quantity) || 0);
+                  const maxUnits = item.isGiftCard ? 99 : Math.max(0, Number(item.quantity) || 0);
                   const removeOne = () => {
                     const lastIdx = (basket as any[]).map((b: any) => b.id).lastIndexOf(item.id);
                     setBasket(basket.filter((_, i) => i !== lastIdx));
@@ -1185,6 +1194,7 @@ export default function BusinessProfile({ id, initialPayload = null }: { id: str
             {basket.length > 0 && (
               <div className="border-t border-gray-100 p-6 bg-gray-50 space-y-4">
                 {!basket.every((item) => item.isGiftCard || item.kind === "gift_card") && <div className="rounded-xl border bg-white p-4"><p className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-500">{t("basket.fulfilment")}</p><div className="flex gap-2">{activeData.shippingSettings?.collectionEnabled && <button type="button" onClick={() => setFulfillmentChoice("collection")} className={`rounded-lg border px-3 py-2 text-sm font-bold ${fulfillmentChoice === "collection" ? "bg-black text-white" : "bg-white"}`}>{t("basket.collection")}</button>}{activeData.shippingSettings?.shippingEnabled && <button type="button" onClick={() => setFulfillmentChoice("shipping")} className={`rounded-lg border px-3 py-2 text-sm font-bold ${fulfillmentChoice === "shipping" ? "bg-black text-white" : "bg-white"}`}>{t("basket.shipping")}</button>}</div>{fulfillmentChoice === "shipping" && <div className="mt-4 grid gap-2"><input aria-label={t("basket.recipientName")} placeholder={t("basket.fullName")} value={shippingAddress.name} onChange={(event) => setShippingAddress({ ...shippingAddress, name: event.target.value })} className="control"/><input aria-label={t("basket.addressLine")} placeholder={t("basket.addressLine")} value={shippingAddress.line1} onChange={(event) => setShippingAddress({ ...shippingAddress, line1: event.target.value })} className="control"/><div className="grid grid-cols-2 gap-2"><input aria-label={t("basket.city")} placeholder={t("basket.city")} value={shippingAddress.city} onChange={(event) => setShippingAddress({ ...shippingAddress, city: event.target.value })} className="control"/><div><input aria-label={t("basket.postcode")} placeholder={t("basket.postcode")} autoComplete="postal-code" value={shippingAddress.postcode} onChange={(event) => { setShippingAddress({ ...shippingAddress, postcode: event.target.value }); setShippingPostcodeError(""); }} aria-invalid={Boolean(shippingPostcodeError) || undefined} aria-describedby={shippingPostcodeError ? "shipping-postcode-error" : undefined} className="control w-full"/><FieldError id="shipping-postcode-error" message={shippingPostcodeError} /></div></div><select aria-label={t("basket.shippingCountry")} value={shippingAddress.country} onChange={(event) => setShippingAddress({ ...shippingAddress, country: event.target.value })} className="control">{(activeData.shippingSettings?.supportedCountries || ["GB"]).map((country: string) => <option key={country} value={country}>{country === "TR" ? "Türkiye" : "United Kingdom"}</option>)}</select></div>}</div>}
+                {!digital && <>
                 <div className="flex gap-2 mb-4">
                   <input 
                     type="text" 
@@ -1204,7 +1214,7 @@ export default function BusinessProfile({ id, initialPayload = null }: { id: str
                 <div className="flex gap-2 mb-4">
                   <input 
                     type="text" 
-                    placeholder={t("basket.giftCardNumber")}
+                    aria-label={t("basket.giftCardNumber")} autoComplete="off" placeholder={t("basket.giftCardNumber")}
                     value={giftCardInput}
                     onChange={e => setGiftCardInput(e.target.value)}
                     className="flex-1 px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-accent"
@@ -1222,21 +1232,17 @@ export default function BusinessProfile({ id, initialPayload = null }: { id: str
                   <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{t("basket.loyaltyCard")}</p>
                   {appliedLoyalty ? (
                     <div className="flex items-center justify-between p-2 bg-accent/10 border border-accent/30 rounded-lg">
-                      <span className="text-sm text-accent-ink font-medium">{t("basket.loyaltyRedeemed", { points: appliedLoyalty.points, amount: moneyExact(appliedLoyalty.points / 100) })}</span>
+                      <span className="text-sm text-accent-ink font-medium">{t("basket.loyaltyRedeemed", { points: appliedLoyalty.points, amount: moneyExact(loyaltyDeduction) })}</span>
                       <button onClick={() => setAppliedLoyalty(null)} className="text-xs text-gray-500 hover:text-gray-700">{t("action.remove")}</button>
                     </div>
                   ) : (
                     <div className="flex gap-2">
-                      <input
-                        value={loyaltyCardInput}
-                        onChange={e => setLoyaltyCardInput(e.target.value.toUpperCase())}
-                        placeholder={t("basket.loyaltyCardNumber")}
-                        className="flex-1 px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:border-accent"
-                      />
+                      <span className="self-center text-sm">{t("basket.accountBalance")}</span>
                       <button onClick={handleApplyLoyalty} className="px-3 py-2 bg-black text-white rounded-lg text-sm font-semibold transition btn-hover">{t("basket.apply")}</button>
                     </div>
                   )}
                 </div>
+                </>}
                 {benefitError && <p role="alert" className="-mt-2 rounded-xl bg-red-50 p-3 text-sm text-red-700">{benefitError}</p>}
 
                 <div className="space-y-2 text-sm text-gray-600">
@@ -1254,7 +1260,7 @@ export default function BusinessProfile({ id, initialPayload = null }: { id: str
                   )}
                   {appliedGiftCard && (
                     <div className="flex justify-between text-accent-ink font-medium">
-                      <span>{t("basket.giftCardLine", { code: appliedGiftCard.code })}</span>
+                      <span>{t("basket.giftCardLine", { code: maskGiftCardCode(appliedGiftCard.code) })}</span>
                       <span>-{moneyExact(giftCardDeduction)}</span>
                     </div>
                   )}
@@ -1303,6 +1309,16 @@ export default function BusinessProfile({ id, initialPayload = null }: { id: str
                   </div>
                 )}
 
+                {hasGiftCard && !current?.guest && (
+                  <div className="mb-4 space-y-2 text-sm">
+                    <label htmlFor="gift-recipient" className="block font-semibold">{t("basket.recipient")}</label>
+                    <input id="gift-recipient" type="email" autoComplete="off" inputMode="email"
+                      value={recipientEmail} maxLength={254} aria-describedby="gift-delivery"
+                      onChange={event => { setRecipientEmail(event.target.value); setCheckoutError(""); }}
+                      className="min-h-12 w-full rounded-xl border border-gray-400 px-3 text-base" />
+                    <p id="gift-delivery" className="text-gray-600">{t("basket.delivery")}</p>
+                  </div>
+                )}
                 {current?.error && <p role="alert">{current.error} <button className="underline" onClick={() => {setQuoteState(null); setRetryQuote(n => n + 1);}}>{locale === "tr" ? "Tekrar dene" : "Retry"}</button></p>}
                 {checkoutError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{checkoutError}</p>}
                 <button 
@@ -1318,187 +1334,6 @@ export default function BusinessProfile({ id, initialPayload = null }: { id: str
         </>
       )}
 
-      {/* Checkout Success Modal (For Gift Cards and Regular Checkout) */}
-      {isCheckoutSuccess && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="p-8 text-center bg-green-50 border-b border-green-100">
-              <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                <CheckCircle2 size={32} />
-              </div>
-              <h3 className="text-2xl font-bold font-playfair text-green-800">{t("orderModal.title")}</h3>
-              <p className="text-green-700 text-sm mt-2">{t("orderModal.thanks")}</p>
-            </div>
-            
-            <div className="p-6 overflow-y-auto max-h-[60vh]">
-              {generatedGiftCodes.length > 0 && (
-                <div className="mb-8">
-                  <h4 className="font-bold text-gray-800 mb-3 text-lg">{t("orderModal.giftCodes")}</h4>
-                  <p className="text-sm text-gray-500 mb-4">{t("orderModal.giftCodesBody")}</p>
-                  
-                  <div className="space-y-4">
-                    {generatedGiftCodes.map((code, idx) => (
-                      <div key={idx} className="bg-gray-50 border border-gray-200 p-4 rounded-xl flex items-center justify-between">
-                        <span className="font-mono text-2xl font-bold text-accent-ink tracking-[0.2em]">{code}</span>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="mt-8 space-y-6">
-                    <div className="border border-gray-200 rounded-2xl p-5">
-                      <h5 className="font-bold text-sm mb-3 text-gray-700">{t("orderModal.giftToFriend")}</h5>
-                      {emailSent ? (
-                        <div className="text-green-600 text-sm font-semibold flex items-center gap-2">
-                          <CheckCircle2 size={16} /> {t("orderModal.sent")}
-                        </div>
-                      ) : (
-                        <div className="flex gap-2">
-                          <input
-                            type="email"
-                            placeholder={t("orderModal.recipientEmail")}
-                            value={recipientEmail}
-                            onChange={(e) => setRecipientEmail(e.target.value)}
-                            className="flex-1 px-3 py-2 border rounded-lg text-sm focus:border-accent focus:outline-none"
-                          />
-                          <button 
-                            onClick={() => setEmailSent(true)}
-                            className="bg-gray-800 text-white px-4 py-2 rounded-lg text-sm font-semibold transition btn-hover"
-                          >
-                            {t("orderModal.send")}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="border border-gray-200 rounded-2xl p-5">
-                      <h5 className="font-bold text-sm mb-3 text-gray-700">{t("orderModal.assignProfile")}</h5>
-                      {assignedProfile ? (
-                        <div className="text-green-600 text-sm font-semibold flex items-center gap-2">
-                          <CheckCircle2 size={16} /> {t("orderModal.assigned")}
-                        </div>
-                      ) : (
-                        <div className="space-y-3">
-                          <input
-                            type="text"
-                            placeholder={t("orderModal.yourName")}
-                            value={profileName}
-                            onChange={(e) => setProfileName(e.target.value)}
-                            className="w-full px-3 py-2 border rounded-lg text-sm focus:border-accent focus:outline-none"
-                          />
-                          <input
-                            type="email"
-                            placeholder={t("orderModal.yourEmail")}
-                            value={profileEmail}
-                            onChange={(e) => setProfileEmail(e.target.value)}
-                            className="w-full px-3 py-2 border rounded-lg text-sm focus:border-accent focus:outline-none"
-                          />
-                          <button 
-                            onClick={() => {
-                              // Register the user to context
-                              const existingClient = (clients as any[]).find((c: any) => c.email === profileEmail);
-                              let clientId = existingClient?.id;
-                              
-                              if (!existingClient && profileName && profileEmail) {
-                                const newClient = {
-                                  id: Math.random().toString(),
-                                  name: profileName,
-                                  email: profileEmail,
-                                  phone: "",
-                                  totalSpent: 0,
-                                  lastVisit: "-",
-                                  appointments: [],
-                                  notes: "",
-                                  status: "Active",
-                                  avatar: "",
-                                  history: []
-                                };
-                                setClients([...clients, newClient]);
-                                clientId = newClient.id;
-                              }
-
-                              // Add purchase history to client if possible
-                              if (clientId) {
-                                const purchaseDesc = basket.map(b => b.name).join(", ");
-                                
-                                const updatedClients = (clients as any[]).map((c: any) => {
-                                  if (c.id === clientId) {
-                                    return {
-                                      ...c,
-                                      totalSpent: c.totalSpent + basketTotal,
-                                      history: [
-                                        { id: Math.random().toString(), date: new Date().toISOString().split('T')[0], description: `Online Order: ${purchaseDesc}`, amount: basketTotal },
-                                        ...(c.history || [])
-                                      ]
-                                    };
-                                  }
-                                  return c;
-                                });
-                                setClients(updatedClients);
-                                
-                                // Update the gift card owner and assignedToClientId if any
-                                if (generatedGiftCodes.length > 0) {
-                                  setGiftCards(giftCards.map((gc: any) => {
-                                    if (generatedGiftCodes.includes(gc.code)) {
-                                      return { ...gc, ownerEmail: profileEmail, assignedToClientId: clientId?.toString() };
-                                    }
-                                    return gc;
-                                  }));
-                                }
-                                
-                                // Record discount code usage
-                                if (appliedDiscount) {
-                                  setDiscountCodes(discountCodes.map((dc: any) => {
-                                    if (dc.code === appliedDiscount.code) {
-                                      return {
-                                        ...dc,
-                                        usageHistory: [
-                                          ...(dc.usageHistory || []),
-                                          { 
-                                            id: Math.random().toString(), 
-                                            date: new Date().toISOString().split('T')[0], 
-                                            clientName: profileName, 
-                                            purchaseDescription: purchaseDesc, 
-                                            amountSaved: discountValue 
-                                          }
-                                        ]
-                                      };
-                                    }
-                                    return dc;
-                                  }));
-                                }
-                              }
-                              
-                              setAssignedProfile(true);
-                            }}
-                            className="w-full min-h-[44px] bg-ink text-white py-2 rounded text-sm font-semibold transition btn-hover"
-                          >
-                            {t("orderModal.saveToProfile")}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-              
-              {!generatedGiftCodes.length && (
-                <div className="text-center py-6 text-gray-600">
-                  {t("orderModal.physicalItems")}
-                </div>
-              )}
-            </div>
-
-            <div className="p-4 bg-gray-50 border-t border-gray-100 flex justify-center">
-              <button 
-                onClick={() => setIsCheckoutSuccess(false)}
-                className="text-gray-500 font-semibold text-sm hover:text-gray-800 transition"
-              >
-                {t("orderModal.close")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </main>
   );
 }

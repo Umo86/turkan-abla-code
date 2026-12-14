@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CheckCircle2, Gift, Loader2, XCircle } from "lucide-react";
 import { getSupabaseAccessToken } from "@/lib/supabaseAuth";
 import { getAppCheckHeader } from "@/lib/appCheck";
@@ -9,7 +9,7 @@ import { mergeMessages } from "@/lib/i18n/t";
 import { commonMessages } from "@/lib/i18n/messages/common";
 import { catalogueMessages } from "@/lib/i18n/messages/catalogue";
 import { formatMoney } from "@/lib/i18n/format";
-import { formatGiftCardCode } from "@/lib/giftCards";
+import { formatGiftCardCode, normalizeGiftCardCode, spendableMinor } from "@/lib/giftCards";
 
 const messages = mergeMessages(commonMessages, catalogueMessages);
 
@@ -29,16 +29,22 @@ export default function GiftCardRedemption() {
   const [card, setCard] = useState<CardView | null>(null);
   const [done, setDone] = useState<{ spentMinor: number; card: CardView } | null>(null);
 
+  // A lost response must not debit the same card twice on retry.
+  const attempt = useRef<{ key: string; requestId: string } | null>(null);
   const call = async (action: "check" | "redeem", amountMinor?: number) => {
     const token = await getSupabaseAccessToken();
     if (!token) throw new Error(t("error.signInAgain"));
+    if (action === "redeem") {
+      const key = normalizeGiftCardCode(code) + ":" + amountMinor;
+      if (attempt.current?.key !== key) attempt.current = { key, requestId: crypto.randomUUID() };
+    }
     const response = await fetch("/api/gift-cards/redeem", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ...(await getAppCheckHeader().catch(() => ({}))) },
-      body: JSON.stringify({ action, code, ...(amountMinor ? { amountMinor } : {}) }),
+      body: JSON.stringify({ action, code, ...(amountMinor ? { amountMinor, requestId: attempt.current?.requestId } : {}) }),
     });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || t("giftRedeem.failed"));
+    if (!response.ok || !result.giftCard) throw new Error(result.error || t("giftRedeem.failed"));
     return result as { giftCard: CardView; spentMinor: number };
   };
 
@@ -52,6 +58,7 @@ export default function GiftCardRedemption() {
 
   const redeem = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (busy) return;
     const value = Number(amount.replace(",", "."));
     const amountMinor = Math.round(value * 100);
     if (!code.trim() || !Number.isFinite(value) || amountMinor <= 0 || Math.abs(value * 100 - amountMinor) > 1e-6) {
@@ -61,6 +68,7 @@ export default function GiftCardRedemption() {
     setBusy("redeem"); setError("");
     try {
       const result = await call("redeem", amountMinor);
+      attempt.current = null;
       setDone({ spentMinor: result.spentMinor, card: result.giftCard });
       setCard(result.giftCard);
       setAmount("");
@@ -113,7 +121,7 @@ export default function GiftCardRedemption() {
 
       {card && !done && (
         <div role="status" className="mt-4 rounded-xl border border-gray-100 bg-gray-50 px-4 py-3 text-sm">
-          <p className="font-bold">{t("giftRedeem.balance", { amount: formatMoney(card.balanceMinor, card.currency) })}</p>
+          <p className="font-bold">{t("giftRedeem.balance", { amount: formatMoney(spendableMinor(card), card.currency) })}</p>
           {card.reservedMinor > 0 && <p className="text-gray-600">{t("giftRedeem.held", { amount: formatMoney(card.reservedMinor, card.currency) })}</p>}
         </div>
       )}

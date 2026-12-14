@@ -134,6 +134,10 @@ export default function GiftCardsTab({ idToken }: { idToken: string }) {
 
   const submitEdit = async () => {
     if (!editing) return;
+    if (!/^\d+(?:[.]\d{1,2})?$/.test(editForm.balance) || Math.round(Number(editForm.balance) * 100) > editing.initialBalanceMinor) {
+      setEditError(t("giftCards.edit.range"));
+      return;
+    }
     setEditError("");
     try {
       const response = await fetch("/api/admin/gift-cards", {
@@ -141,6 +145,7 @@ export default function GiftCardsTab({ idToken }: { idToken: string }) {
         headers: await adminHeaders(idToken),
         body: JSON.stringify({
           id: editing.id,
+          expectedBalanceMinor: editing.balanceMinor,
           updates: {
             balanceMinor: Math.round(Number(editForm.balance) * 100),
             expiresAt: editForm.expiresAt ? new Date(editForm.expiresAt).getTime() : null,
@@ -272,7 +277,9 @@ export default function GiftCardsTab({ idToken }: { idToken: string }) {
       <AdminModal isOpen={!!editing} title={t("giftCards.edit.title")} onClose={() => setEditing(null)}>
         {editError && <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{editError}</div>}
         <div className="space-y-3">
-          <input value={editForm.balance} onChange={(e) => setEditForm({ ...editForm, balance: e.target.value })} placeholder={t("giftCards.edit.balance")} type="number" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+          <label className="block text-sm">{t("giftCards.edit.balance")} ({editing?.currency})
+          <input min="0" step="0.01" max={(editing?.initialBalanceMinor ?? 0) / 100} value={editForm.balance} onChange={(e) => setEditForm({ ...editForm, balance: e.target.value })} placeholder={t("giftCards.edit.balance")} type="number" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+          </label>
           <input value={editForm.expiresAt} onChange={(e) => setEditForm({ ...editForm, expiresAt: e.target.value })} type="date" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
           <input value={editForm.recipientName} onChange={(e) => setEditForm({ ...editForm, recipientName: e.target.value })} placeholder={t("giftCards.edit.recipientName")} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
           <input value={editForm.recipientEmail} onChange={(e) => setEditForm({ ...editForm, recipientEmail: e.target.value })} placeholder={t("giftCards.edit.recipientEmail")} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />

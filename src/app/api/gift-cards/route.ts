@@ -11,6 +11,7 @@ import { canUseStore } from "@/lib/plans";
 import { resolveBusinessPlan } from "@/lib/subscriptionsServer";
 import { GIFT_CARD_MAX_MINOR, GIFT_CARD_MIN_MINOR, isValidIssueAmountMinor, suspendNeedsConfirmation } from "@/lib/giftCards";
 import { GiftCardIssueError, issueBusinessGiftCard } from "@/lib/giftCardsServer";
+import { hasRefundHold } from "@/lib/giftCardRefund";
 import { businessCurrency } from "@/lib/entitlements";
 
 export async function GET(request: Request) {
@@ -109,8 +110,17 @@ export async function PATCH(request: Request) {
     if (status === "active" && (card.balanceMinor <= 0 || (card.expiresAt !== null && card.expiresAt <= Date.now()))) {
       return NextResponse.json({ error: t("giftCards.cannotReactivate") }, { status: 409 });
     }
+    if (!["active", "suspended"].includes(String(body.status)) || card.reservedMinor > 0 || hasRefundHold(card.history)) {
+      return NextResponse.json({ error: t("giftCards.locked") }, { status: 409 });
+    }
+    if (status === "active" && card.orderId) {
+      const { data: source } = await admin.from("orders").select("order_status").eq("id", card.orderId).eq("business_id", user.uid).maybeSingle();
+      if (!source || source.order_status === "cancelled") return NextResponse.json({ error: t("giftCards.locked") }, { status: 409 });
+    }
     const history = [...card.history, { type: status === "active" ? "reactivated" : "suspended", balanceMinor: card.balanceMinor, byUserId: user.uid, at: Date.now(), ...(body.confirmPaidBalance === true ? { paidBalanceSettled: true } : {}) }];
-    const { error } = await admin.from("gift_cards").update({ status, history }).eq("id", id).eq("business_id", user.uid);
+    const { data: changed, error } = await admin.from("gift_cards").update({ status, history }).eq("id", id).eq("business_id", user.uid)
+      .eq("status", card.status).eq("balance_minor", card.balanceMinor).eq("reserved_minor", 0).select("id");
+    if (!error && !changed?.length) return NextResponse.json({ error: t("giftCards.locked") }, { status: 409 });
     if (error) throw new Error(error.message);
     return NextResponse.json({ success: true, status });
   }

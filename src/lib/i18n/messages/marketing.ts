@@ -217,7 +217,7 @@ const en = {
   "help.faq.klarna.a": "Not at the moment. When a business asks you to pay a deposit or the full price as you book, you pay by card, straight to the business’s own Stripe account. Offers, gift cards and shop orders use Stripe’s own checkout page, which decides which payment methods it shows.",
   "help.faq.giftCards.q": "How do gift cards work?",
   "help.faq.giftCards.a":
-    "Buy a gift card on a business’s page. It is valid for 12 months. Show the code at the business, or enter it when you pay in its online shop. You can spend it in parts until the balance runs out. Gift cards cannot be used to pay for a booking on the site yet.",
+    "Buy a gift card on a business’s page. It is valid for 365 days. Show the code at the business, or enter it when you pay in its online shop. You can spend it in parts until the balance runs out. Gift cards cannot be used to pay for a booking on the site yet.",
   "help.faq.review.q": "Can I leave a review?",
   "help.faq.review.a":
     "Yes, but only after a completed booking — this keeps reviews genuine and helpful for other customers.",
@@ -730,33 +730,29 @@ const en = {
   // /gift-cards
   // -------------------------------------------------------------------------
   "giftCards.metaTitle": "Beauty Gift Cards | Turkan Abla",
-  "giftCards.metaDescription":
-    "Give the gift of a great appointment — buy digital gift cards from your favourite salons and beauty professionals on Turkan Abla, valid for 12 months.",
+  "giftCards.metaDescription": "Buy a digital gift card from a participating beauty business. Choose a value and send the code by email.",
   "giftCards.eyebrow": "Gift cards",
-  "giftCards.headline": "Give the gift of a great appointment",
-  "giftCards.sub":
-    "Digital gift cards from your favourite salons and professionals. Sent by email, used at the business or in its online shop.",
-  "giftCards.primary": "Choose a business to gift",
+  "giftCards.headline": "Give them a treatment they can choose",
+  "giftCards.sub": "Choose a salon that sells gift cards. The recipient can spend the balance at that business or in its online shop.",
+  "giftCards.primary": "Find a salon",
   "giftCards.secondary": "Browse all offers",
   "giftCards.steps.title": "How gift cards work",
   "giftCards.step1.title": "Choose a salon and amount",
-  "giftCards.step1.body": "Pick the business and the value you would like to give.",
-  "giftCards.step2.title": "Receive a code by email",
-  "giftCards.step2.body": "The gift card is delivered digitally, ready to share straight away.",
-  "giftCards.step3.title": "They use the code",
-  "giftCards.step3.body": "They show the code at the business, or enter it when they pay in its online shop.",
-  "giftCards.step4.title": "Balance carries over until used",
-  "giftCards.step4.body": "Any remaining balance stays on the card and is tracked automatically.",
-  "giftCards.validity": "Gift cards are valid for 12 months from the date of purchase.",
+  "giftCards.step1.body": "Open a business profile and look for Gift cards. Choose one of the amounts listed and add it to your basket.",
+  "giftCards.step2.title": "Choose who gets the email",
+  "giftCards.step2.body": "Enter the recipient’s email before payment, or leave it blank to get the code yourself. Your purchase also includes a copy.",
+  "giftCards.step3.title": "Show the code at the till",
+  "giftCards.step3.body": "You can also use the code for products in the same business’s online shop. It won’t cover shipping, another gift card or online booking payments.",
+  "giftCards.step4.title": "Use the remaining balance",
+  "giftCards.step4.body": "Spend it over several visits before the card expires. Pending orders temporarily reduce the available balance.",
+  "giftCards.validity": "Gift cards bought here are valid for 365 days from purchase. Check the expiry date in the email.",
   "giftCards.faq1.q": "Can I use part of the balance?",
   "giftCards.faq1.a":
     "Yes. If they spend less than the card’s value, the rest stays on the card for next time.",
   "giftCards.faq2.q": "What happens if the card expires?",
-  "giftCards.faq2.a":
-    "Gift cards are valid for 12 months from purchase. Any unused balance after that date can no longer be redeemed, so it is best to use it before it expires.",
+  "giftCards.faq2.a": "Once the card expires, you can no longer spend the remaining balance. Contact the issuing business if you have questions about your card.",
   "giftCards.faq3.q": "Can I gift a card to anyone?",
-  "giftCards.faq3.a":
-    "Yes. Buy the card and send it to them by email. They can use it whenever they like before it expires.",
+  "giftCards.faq3.a": "Yes. Only share the code with the intended recipient. Anyone who knows it can use the same balance, including the buyer.",
   "giftCards.cta.headline": "Sell gift cards for your salon",
   "giftCards.cta.sub":
     "Gift cards are part of the online shop on {smallPlan} and {bigPlan}. Set them up in minutes and let customers buy them for friends and family.",
@@ -1262,7 +1258,7 @@ const tr: TrOf<typeof en> = {
   "help.faq.klarna.a": "Şu anda hayır. Bir işletme randevu alırken kaporayı ya da ücretin tamamını ödemenizi istediğinde kartla ödersiniz; ödeme doğrudan işletmenin kendi Stripe hesabına geçer. Fırsatlar, hediye kartları ve mağaza siparişleri Stripe’ın kendi ödeme sayfasını kullanır ve hangi ödeme yöntemlerinin görüneceğine o sayfa karar verir.",
   "help.faq.giftCards.q": "Hediye kartları nasıl çalışır?",
   "help.faq.giftCards.a":
-    "Hediye kartını işletmenin sayfasından satın alın. Kart 12 ay geçerlidir. Kodu işletmede gösterin ya da işletmenin çevrimiçi mağazasında ödeme yaparken girin. Bakiye bitene kadar parça parça harcayabilirsiniz. Hediye kartıyla sitede randevu ödemesi henüz yapılamaz.",
+    "Hediye kartını işletmenin sayfasından satın alın. Kart 365 gün geçerlidir. Kodu işletmede gösterin ya da işletmenin çevrimiçi mağazasında ödeme yaparken girin. Bakiye bitene kadar parça parça harcayabilirsiniz. Hediye kartıyla sitede randevu ödemesi henüz yapılamaz.",
   "help.faq.review.q": "Değerlendirme bırakabilir miyim?",
   "help.faq.review.a":
     "Evet, ancak yalnızca tamamlanmış bir randevunun ardından — bu kural, değerlendirmelerin gerçek ve diğer müşteriler için faydalı kalmasını sağlar.",
@@ -1765,33 +1761,29 @@ const tr: TrOf<typeof en> = {
   // /gift-cards
   // -------------------------------------------------------------------------
   "giftCards.metaTitle": "Güzellik Hediye Kartları | Turkan Abla",
-  "giftCards.metaDescription":
-    "Güzel bir randevuyu hediye edin — Turkan Abla’da favori salonlarınızdan ve güzellik uzmanlarınızdan 12 ay geçerli dijital hediye kartları alın.",
+  "giftCards.metaDescription": "Hediye kartı satan bir güzellik işletmesi seçin. Tutarı belirleyin ve kodu e-postayla gönderin.",
   "giftCards.eyebrow": "Hediye Kartları",
-  "giftCards.headline": "Güzel bir randevuyu hediye edin",
-  "giftCards.sub":
-    "Favori salonlarınızdan ve uzmanlarınızdan dijital hediye kartları. E-postayla gelir; işletmede ya da işletmenin çevrimiçi mağazasında kullanılır.",
-  "giftCards.primary": "Hediye edeceğiniz işletmeyi seçin",
+  "giftCards.headline": "Hangi bakımı istediğine o karar versin",
+  "giftCards.sub": "Hediye kartı satan bir salon seçin. Alıcı bakiyeyi o işletmede veya işletmenin çevrimiçi mağazasında kullanabilir.",
+  "giftCards.primary": "Salon bul",
   "giftCards.secondary": "Tüm fırsatlara göz at",
   "giftCards.steps.title": "Hediye kartları nasıl çalışır?",
   "giftCards.step1.title": "Bir salon ve tutar seçin",
-  "giftCards.step1.body": "İşletmeyi ve hediye etmek istediğiniz tutarı seçin.",
-  "giftCards.step2.title": "E-posta ile kod alın",
-  "giftCards.step2.body": "Hediye kartı dijital olarak iletilir, hemen paylaşmaya hazırdır.",
-  "giftCards.step3.title": "Alıcı kodu kullanır",
-  "giftCards.step3.body": "Kodu işletmede gösterir ya da işletmenin çevrimiçi mağazasında ödeme yaparken girer.",
-  "giftCards.step4.title": "Bakiye kullanılana kadar kalır",
-  "giftCards.step4.body": "Kalan bakiye kartta durur ve otomatik olarak takip edilir.",
-  "giftCards.validity": "Hediye kartları satın alma tarihinden itibaren 12 ay geçerlidir.",
+  "giftCards.step1.body": "İşletmenin profilinde Hediye Kartları bölümünü bulun. Listelenen tutarlardan birini seçip sepete ekleyin.",
+  "giftCards.step2.title": "E-postanın kime gideceğini seçin",
+  "giftCards.step2.body": "Ödemeden önce alıcının e-posta adresini girin. Boş bırakırsanız kod size gelir. Kodun bir kopyası siparişinizde de saklanır.",
+  "giftCards.step3.title": "Kasada kodu gösterin",
+  "giftCards.step3.body": "Kodu aynı işletmenin çevrimiçi mağazasında ürün alırken de kullanabilirsiniz. Kargo ücreti, başka bir hediye kartı veya çevrimiçi randevu ödemesi için kullanamazsınız.",
+  "giftCards.step4.title": "Kalan bakiyeyi kullanın",
+  "giftCards.step4.body": "Kartın süresi dolmadan bakiyeyi parça parça kullanın. Bekleyen siparişler kullanılabilir bakiyeyi geçici olarak azaltır.",
+  "giftCards.validity": "Buradan aldığınız hediye kartları satın alma tarihinden itibaren 365 gün geçerlidir. Son kullanım tarihini e-postadan kontrol edin.",
   "giftCards.faq1.q": "Bakiyenin bir kısmını kullanabilir miyim?",
   "giftCards.faq1.a":
     "Evet. Kartın değerinden az harcanırsa kalan bakiye bir sonraki sefer için kartta kalır.",
   "giftCards.faq2.q": "Kartın süresi dolarsa ne olur?",
-  "giftCards.faq2.a":
-    "Hediye kartları satın alma tarihinden itibaren 12 ay geçerlidir. Bu tarihten sonra kalan bakiye kullanılamaz; bu nedenle süresi dolmadan kullanmanız yerinde olur.",
+  "giftCards.faq2.a": "Süresi dolan kartın kalan bakiyesini kullanamazsınız. Kartınızla ilgili sorularınız için kartı düzenleyen işletmeyle iletişime geçin.",
   "giftCards.faq3.q": "Kartı istediğim kişiye hediye edebilir miyim?",
-  "giftCards.faq3.a":
-    "Evet. Kartı satın alıp alıcıya e-postayla gönderin. Kartın süresi dolmadan istediği zaman kullanabilir.",
+  "giftCards.faq3.a": "Evet. Kodu yalnızca hediyeyi vereceğiniz kişiyle paylaşın. Satın alan kişi dahil kodu bilen herkes aynı bakiyeyi kullanabilir.",
   "giftCards.cta.headline": "Kendi hediye kartlarınızı satışa sunun",
   "giftCards.cta.sub":
     "Hediye kartları, {smallPlan} ve {bigPlan} planlarındaki çevrimiçi mağazanın parçasıdır. Dakikalar içinde kurun, müşterileriniz sevdiklerine hediye alsın.",

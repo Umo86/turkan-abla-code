@@ -46,7 +46,7 @@ test("Klarna copy that remains carries the risk warning, never says unregulated,
 
 test("the help FAQ no longer promises Klarna on bookings", () => {
   const m = read("../src/lib/i18n/messages/marketing.ts");
-  const entry = m.match(/"help\.faq\.klarna\.a":[\s\S]*?",\n/)?.[0] ?? "";
+  const entry = m.match(/"help\.faq\.klarna\.a":[\s\S]*?",\r?\n/)?.[0] ?? "";
   assert.match(entry, /Not at the moment/);
   const hosted = read("../src/app/api/checkout/session/route.ts") + read("../src/app/api/checkout/route.ts");
   assert.doesNotMatch(hosted, /payment_method_types/, "if these ever pin methods, revisit the help FAQ");

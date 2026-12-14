@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { hasRefundHold } from "@/lib/giftCardRefund";
 import { createHash, randomBytes } from "node:crypto";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { isUuid, rowToGiftCard } from "@/lib/commerceRows";
@@ -122,13 +123,27 @@ export async function PATCH(request: Request) {
     if (!existingRow) return NextResponse.json({ error: "Gift card not found." }, { status: 404 });
     const existing = rowToGiftCard(existingRow as Record<string, unknown>);
 
+    if (existing.reservedMinor > 0 || hasRefundHold(existing.history)) {
+      return NextResponse.json({ error: "A reservation or refund is in progress. Check the order before changing this card." }, { status: 409 });
+    }
+    if (existing.orderId) {
+      const { data: source } = await supabase.from("orders").select("order_status").eq("id", existing.orderId).maybeSingle();
+      if (!source || source.order_status === "cancelled") return NextResponse.json({ error: "Check the original order before editing this card." }, { status: 409 });
+    }
     const patch: Record<string, unknown> = {};
     if (typeof updates.status === "string" && STATUSES.has(updates.status)) patch.status = updates.status;
-    if (typeof updates.balanceMinor === "number" && Number.isInteger(updates.balanceMinor) && updates.balanceMinor >= 0) {
+    if ("balanceMinor" in updates) {
+      if (body.expectedBalanceMinor !== existing.balanceMinor) {
+        return NextResponse.json({ error: "The balance changed. Reload the card before editing." }, { status: 409 });
+      }
+      if (typeof updates.balanceMinor !== "number" || !Number.isSafeInteger(updates.balanceMinor) ||
+          updates.balanceMinor < 0 || updates.balanceMinor > existing.initialBalanceMinor) {
+        return NextResponse.json({ error: "Enter a balance between zero and the original card value." }, { status: 400 });
+      }
       patch.balance_minor = updates.balanceMinor;
       const delta = updates.balanceMinor - existing.balanceMinor;
       if (delta !== 0) {
-        patch.history = [...existing.history, { type: "admin_adjustment", amountMinor: delta, at: Date.now() }];
+        patch.history = [...existing.history, { type: "admin_adjustment", amountMinor: delta, byUserId: admin.uid, balanceAfterMinor: updates.balanceMinor, at: Date.now() }];
       }
     }
     if (updates.expiresAt === null) patch.expires_at = null;
@@ -141,7 +156,9 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "No valid fields to update." }, { status: 400 });
     }
 
-    const { error } = await supabase.from("gift_cards").update(patch).eq("id", id);
+    const { data: changed, error } = await supabase.from("gift_cards").update(patch).eq("id", id)
+      .eq("status", existing.status).eq("balance_minor", existing.balanceMinor).eq("reserved_minor", 0).select("id");
+    if (!error && !changed?.length) return NextResponse.json({ error: "The card changed. Refresh and try again." }, { status: 409 });
     if (error) throw new Error(error.message);
     await writeAdminAudit({
       adminUid: admin.uid,
@@ -173,7 +190,9 @@ export async function DELETE(request: Request) {
       ? await supabase.from("gift_cards").select("id").eq("id", id).maybeSingle()
       : { data: null };
     if (!existing) return NextResponse.json({ error: "Gift card not found." }, { status: 404 });
-    const { error } = await supabase.from("gift_cards").delete().eq("id", id);
+    const { data: removed, error } = await supabase.from("gift_cards").delete().eq("id", id)
+      .is("order_id", null).eq("balance_minor", 0).eq("reserved_minor", 0).select("id");
+    if (!error && !removed?.length) return NextResponse.json({ error: "Keep purchased cards and cards with a balance for reconciliation." }, { status: 409 });
     if (error) throw new Error(error.message);
     await writeAdminAudit({
       adminUid: admin.uid,

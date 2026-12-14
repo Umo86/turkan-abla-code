@@ -306,7 +306,7 @@ test("help page has an owner Getting paid section that says there is no commissi
   const source = read("src/app/help/page.tsx");
   assert.match(source, /help\.gettingPaid\.commission"/);
   const copy = read("src/lib/i18n/messages/marketing.ts");
-  const entry = copy.match(/"help\.gettingPaid\.commission":[\s\S]*?",\n/)?.[0] ?? "";
+  const entry = copy.match(/"help\.gettingPaid\.commission":[\s\S]*?",\r?\n/)?.[0] ?? "";
   assert.match(entry, /no commission/i);
   assert.doesNotMatch(entry, /\d+%|\{\w*Rate\}/);
 });

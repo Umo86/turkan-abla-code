@@ -331,7 +331,7 @@ const en = {
   // product / gift card detail
   "profile.productBlurb": "{name}, available from this business’s shop.",
   "profile.giftCardBlurb":
-    "A gift for a friend, or for yourself. After you pay, we email you a unique code to use at the business or in its shop.",
+    "Choose who receives the code at checkout. Use it at this business or in its online shop within 365 days.",
   "profile.productBlurbExtra": "Makes a good gift.",
   "profile.addToBasket": "Add to basket",
   "profile.allUnitsInBasket": "All available units are in your basket",
@@ -351,6 +351,9 @@ const en = {
   "basket.postcode": "Postcode",
   "basket.shippingCountry": "Shipping country",
   "basket.discountCode": "Discount code",
+  "basket.recipient": "Recipient’s email (optional)",
+  "basket.delivery": "Leave blank to receive the codes yourself. All gift cards in this order go to one address. Check it carefully. Anyone with the code can spend it.",
+  "basket.invalidRecipient": "Enter one valid recipient email address or leave it blank.",
   "basket.apply": "Apply",
   "basket.giftCardNumber": "Gift card number",
   "basket.loyaltyCard": "Loyalty card",
@@ -383,23 +386,6 @@ const en = {
   "profile.error.checkoutFailed": "We couldn’t start checkout. Please try again.",
 
   // in-page order confirmation
-  "orderModal.title": "Order confirmed",
-  "orderModal.thanks": "Thank you for your purchase.",
-  "orderModal.giftCodes": "Your gift card codes",
-  "orderModal.giftCodesBody":
-    "Keep these codes safe. Show a code at the business, or enter it in the gift card field when you pay in its shop.",
-  "orderModal.giftToFriend": "Gift to a friend",
-  "orderModal.sent": "Sent.",
-  "orderModal.recipientEmail": "Recipient’s email",
-  "orderModal.send": "Send",
-  "orderModal.assignProfile": "Assign to a customer profile",
-  "orderModal.assigned": "Saved to your profile. You can check your balance at any time.",
-  "orderModal.yourName": "Your name",
-  "orderModal.yourEmail": "Your email (for your profile)",
-  "orderModal.saveToProfile": "Save to my profile",
-  "orderModal.physicalItems":
-    "Your items will be shipped shortly, or you can collect them at your next appointment.",
-  "orderModal.close": "Close and return to the store",
 
   // ---- standalone direct booking page (/book, /{slug}) -----------------
   "direct.notFoundTitle": "This booking link is not available",
@@ -499,10 +485,10 @@ const en = {
   "checkout.confirming": "Confirming your order…",
   "checkout.noSession": "We could not confirm this order. Please open Purchases from your account.",
   "checkout.failed": "We could not confirm your order.",
-  "checkout.confirmed": "Your payment is confirmed and your order is being prepared.",
+  "checkout.confirmed": "Your order is confirmed. You can find it in Purchases.",
   "checkout.thankYou": "Thank you",
   "checkout.giftCodes": { one: "Your gift card code", other: "Your gift card codes" },
-  "checkout.giftCodesBody": "Keep these codes private. They are also saved with your purchase.",
+  "checkout.giftCodesBody": "Your codes are saved in Purchases. If the email does not arrive, check spam or share the code directly with the intended recipient. Anyone with a code can spend it.",
   "checkout.viewAccount": "View my account",
 } as const;
 
@@ -825,7 +811,7 @@ const tr: TrOf<typeof en> = {
   // - no need for the colon-appended workaround.
   "profile.productBlurb": "{name}, bu işletmenin mağazasında satışta.",
   "profile.giftCardBlurb":
-    "Bir arkadaşınız ya da kendiniz için güzel bir hediye. Ödemeden sonra size, işletmede ya da mağazasında kullanabileceğiniz özel bir kod e-postayla gönderilir.",
+    "Ödeme sırasında kodu kimin alacağını seçin. Kodu 365 gün içinde bu işletmede veya çevrimiçi mağazasında kullanın.",
   "profile.productBlurbExtra": "Hediye olarak da güzel bir seçim.",
   "profile.addToBasket": "Sepete ekle",
   "profile.allUnitsInBasket": "Mevcut tüm adetler sepetinizde",
@@ -845,6 +831,9 @@ const tr: TrOf<typeof en> = {
   "basket.postcode": "Posta kodu",
   "basket.shippingCountry": "Teslimat ülkesi",
   "basket.discountCode": "İndirim kodu",
+  "basket.recipient": "Alıcının e-posta adresi (isteğe bağlı)",
+  "basket.delivery": "Kodların size gelmesi için boş bırakın. Bu siparişteki tüm kartlar aynı adrese gönderilir. Adresi kontrol edin. Kodu bilen herkes kartı kullanabilir.",
+  "basket.invalidRecipient": "Tek bir geçerli e-posta adresi girin veya alanı boş bırakın.",
   "basket.apply": "Uygula",
   "basket.giftCardNumber": "Hediye kartı numarası",
   "basket.loyaltyCard": "Sadakat kartı",
@@ -876,24 +865,6 @@ const tr: TrOf<typeof en> = {
   "profile.error.oneBenefit": "Her siparişte yalnızca bir indirim kodu, hediye kartı veya sadakat ödülü kullanılabilir.",
   "profile.error.checkoutFailed": "Ödeme başlatılamadı. Lütfen tekrar deneyin.",
 
-  "orderModal.title": "Siparişiniz onaylandı",
-  "orderModal.thanks": "Alışverişiniz için teşekkür ederiz.",
-  "orderModal.giftCodes": "Hediye kartı kodlarınız",
-  "orderModal.giftCodesBody": "Bu kodları güvende tutun. Kodu işletmede gösterin ya da mağazasında ödeme yaparken hediye kartı alanına girin.",
-  "orderModal.giftToFriend": "Bir arkadaşınıza hediye edin",
-  "orderModal.sent": "Gönderildi.",
-  "orderModal.recipientEmail": "Alıcının e-posta adresi",
-  "orderModal.send": "Gönder",
-  // Matches the button beneath it ("Profilime kaydet") - "tanımlamak" is
-  // card-issuing jargon and does not fit a profile.
-  "orderModal.assignProfile": "Bir müşteri profiline kaydedin",
-  "orderModal.assigned": "Profilinize kaydedildi. Bakiyenizi dilediğiniz zaman görebilirsiniz.",
-  "orderModal.yourName": "Adınız",
-  "orderModal.yourEmail": "E-posta adresiniz (profiliniz için)",
-  "orderModal.saveToProfile": "Profilime kaydet",
-  "orderModal.physicalItems":
-    "Ürünleriniz kısa süre içinde kargoya verilecek ya da bir sonraki randevunuzda teslim alabilirsiniz.",
-  "orderModal.close": "Kapat ve mağazaya dön",
 
   // ---- doğrudan randevu sayfası -----------------------------------------
   "direct.notFoundTitle": "Bu randevu bağlantısı kullanılamıyor",
@@ -1002,11 +973,11 @@ const tr: TrOf<typeof en> = {
   "checkout.noSession":
     "Bu siparişi onaylayamadık. Lütfen hesabınızdaki Satın alımlar bölümünü açın.",
   "checkout.failed": "Siparişinizi onaylayamadık.",
-  "checkout.confirmed": "Ödemeniz onaylandı ve siparişiniz hazırlanıyor.",
+  "checkout.confirmed": "Siparişiniz onaylandı. Ayrıntıları Satın Aldıklarım bölümünde bulabilirsiniz.",
   "checkout.thankYou": "Teşekkür ederiz",
   "checkout.giftCodes": { one: "Hediye kartı kodunuz", other: "Hediye kartı kodlarınız" },
   "checkout.giftCodesBody":
-    "Bu kodları kimseyle paylaşmayın. Kodlar satın alma kaydınızda da saklanır.",
+    "Kodlarınız Satın Aldıklarım bölümünde kayıtlıdır. E-posta gelmezse spam klasörüne bakın veya kodu doğrudan alıcıya iletin. Kodu bilen herkes kartı kullanabilir.",
   "checkout.viewAccount": "Hesabımı gör",
 };
 

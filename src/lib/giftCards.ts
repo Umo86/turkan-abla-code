@@ -130,3 +130,29 @@ export function giftCardHistoryLines(history: unknown): GiftCardHistoryLine[] {
   });
   return lines.sort((a, b) => b.at - a.at);
 }
+
+/** A card is tender for goods from its issuer, never for shipping or another card. */
+export function giftCardCredit(
+  card: GiftCardState & { currency: string },
+  businessId: string,
+  currency: string,
+  eligibleMinor: number,
+  requested?: number,
+): number {
+  if ((card.expiresAt !== null && !Number.isFinite(card.expiresAt)) ||
+      !Number.isSafeInteger(card.reservedMinor) || card.reservedMinor < 0 ||
+      !giftCardVerdict(card, businessId, 0).ok || card.currency !== currency ||
+      !Number.isSafeInteger(eligibleMinor) || eligibleMinor <= 0 ||
+      (requested !== undefined && !isValidRedeemAmountMinor(requested))) return 0;
+  const available = spendableMinor(card);
+  if (!Number.isSafeInteger(available)) return 0;
+  return Math.min(available, eligibleMinor, requested ?? eligibleMinor);
+}
+
+/** A single address only. Empty means send the code to the purchaser. */
+export function giftRecipientEmail(value: unknown): string | null {
+  if (value === undefined || value === null || value === "") return "";
+  if (typeof value !== "string") return null;
+  const email = value.trim();
+  return email.length <= 254 && /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email) ? email : null;
+}

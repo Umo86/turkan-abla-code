@@ -3,6 +3,7 @@ import { stripeForLedger } from "@/lib/businessStripeKeysServer";
 import { publicErrorMessage } from "@/lib/publicError";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { isUuid, rowToOrder } from "@/lib/commerceRows";
+import { HOLD_ORDER_CARDS } from "@/lib/giftCardRefund";
 import { releaseOrderReservation } from "@/lib/commerceServer";
 import { requireAppCheck, requireServerUser, serverErrorStatus } from "@/lib/serverAuth";
 import { localeFromRequest } from "@/utils/locale";
@@ -117,8 +118,19 @@ export async function PATCH(request: Request) {
       let refundId: string | null = null;
       const paymentIntentId = String((existingRow as Record<string, unknown>).stripe_payment_intent_id || "");
       const directAccount = (existingRow as Record<string, unknown>).stripe_direct_account;
+      const cardCount = existing.lines.filter(line => line.kind === "gift_card")
+        .reduce((total, line) => total + line.quantity, 0);
+      if (paidOrder && cardCount > 0 && !paymentIntentId) {
+        return NextResponse.json({ error: t("orders.cardReview") }, { status: 409 });
+      }
       if (paidOrder && paymentIntentId) {
         const where = await stripeForLedger(directAccount, String((existingRow as Record<string, unknown>).business_id || ""));
+        if (cardCount > 0) {
+          const [hold] = await admin.sql(HOLD_ORDER_CARDS, [id, user.uid, cardCount, Date.now()]);
+          if (hold?.ok !== true) {
+            return NextResponse.json({ error: t("orders.cardReview") }, { status: 409 });
+          }
+        }
         const refund = await where.stripe.refunds.create(
           {
             payment_intent: paymentIntentId,
@@ -177,7 +189,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ success: true });
     }
 
-    const { error } = await admin.from("orders").update({ order_status: status }).eq("id", id);
+    const { error } = await admin.from("orders").update({ order_status: status }).eq("id", id).eq("business_id", user.uid).neq("order_status", "cancelled");
     if (error) throw new Error(error.message);
     return NextResponse.json({ success: true });
   } catch (error) { return NextResponse.json({ error: publicErrorMessage(error, t("orders.updateFailed"), locale) }, { status: serverErrorStatus(error) }); }

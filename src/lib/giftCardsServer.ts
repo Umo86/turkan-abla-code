@@ -13,6 +13,7 @@ import { businessPath } from "@/lib/businessPath";
 import { DEFAULT_LOCALE, toLocale, type Locale } from "@/lib/i18n/config";
 import {
   GIFT_CARD_VALID_DAYS,
+  spendableMinor,
   formatGiftCardCode,
   giftCardVerdict,
   maskGiftCardCode,
@@ -86,6 +87,7 @@ export async function sendGiftCardEmail(input: {
   fromName?: string;
   message?: string;
   locale?: Locale;
+  deliveryKey?: string;
 }): Promise<boolean> {
   if (!input.to || isLocalContactVerificationBypassEnabled()) return false;
   try {
@@ -106,16 +108,16 @@ export async function sendGiftCardEmail(input: {
       fromName: input.fromName,
       message: input.message,
     });
-    await getResend().emails.send({
+    const result = await getResend().emails.send({
       from: `Turkan Abla <${getEmailFrom()}>`,
       to: [input.to],
       subject: email.subject,
       react: React.createElement(LifecycleEmail, email.props),
-    });
-    return true;
-  } catch (error) {
+    }, input.deliveryKey ? { idempotencyKey: input.deliveryKey } : undefined);
+    return !result.error && Boolean(result.data?.id);
+  } catch {
     // Never log the code itself: the card id is enough for support.
-    console.error("[gift-card] email failed:", error instanceof Error ? error.message : error);
+    console.error("[gift-card] delivery failed");
     return false;
   }
 }
@@ -231,7 +233,7 @@ async function explain(codeHash: string, businessId: string, amountMinor: number
   return {
     ok: false,
     reason: verdict.ok ? "insufficient" : verdict.reason,
-    balanceMinor: card.balanceMinor,
+    balanceMinor: spendableMinor(card),
     currency: card.currency,
   };
 }
@@ -259,6 +261,7 @@ export async function redeemGiftCardInPerson(input: {
   code: string;
   amountMinor: number;
   actorId: string;
+  requestId: string;
 }): Promise<RedeemResult> {
   const codeHash = hashGiftCardCode(input.code);
   const now = Date.now();
@@ -270,7 +273,7 @@ export async function redeemGiftCardInPerson(input: {
               'type', 'redeemed_in_person',
               'amountMinor', $3::int,
               'balanceAfterMinor', balance_minor - $3::int,
-              'byUserId', $4::text,
+              'byUserId', $4::text, 'requestId', $6::text,
               'at', $5::bigint))
       where code_hash = $1
         and business_id = $2::uuid
@@ -278,10 +281,25 @@ export async function redeemGiftCardInPerson(input: {
         and (expires_at is null or expires_at > $5::bigint)
         and $3::int > 0
         and balance_minor - reserved_minor >= $3::int
+        and not exists (
+          select 1 from jsonb_array_elements(coalesce(history, '[]'::jsonb)) entry
+          where entry->>'reason' in ('order_refund_hold', 'order_refunded', 'order_disputed')
+        )
+        and not (coalesce(history, '[]'::jsonb) @>
+          jsonb_build_array(jsonb_build_object('requestId', $6::text)))
       returning *`,
-    [codeHash, input.businessId, input.amountMinor, input.actorId, now],
+    [codeHash, input.businessId, input.amountMinor, input.actorId, now, input.requestId],
   );
   if (rows[0]) return { ok: true, card: rowToGiftCard(rows[0]), spentMinor: input.amountMinor };
+  // Return the current balance on a retry, even if the first debit used it all.
+  const [prior] = await getSupabaseAdmin().sql(
+    `select * from public.gift_cards where code_hash = $1 and business_id = $2::uuid
+      and history @> jsonb_build_array(jsonb_build_object(
+        'type', 'redeemed_in_person', 'amountMinor', $3::int,
+        'byUserId', $4::text, 'requestId', $5::text))`,
+    [codeHash, input.businessId, input.amountMinor, input.actorId, input.requestId],
+  );
+  if (prior) return { ok: true, card: rowToGiftCard(prior), spentMinor: input.amountMinor };
   return explain(codeHash, input.businessId, input.amountMinor);
 }
 
@@ -294,13 +312,16 @@ export async function redeemGiftCardInPerson(input: {
 export async function emailOrderGiftCards(orderId: string, codes: string[]): Promise<void> {
   if (!isUuid(orderId) || codes.length === 0) return;
   const admin = getSupabaseAdmin();
+  const claimedAt = Date.now();
   const claimed = await admin.sql(
     `update public.orders
         set extra = coalesce(extra, '{}'::jsonb) || jsonb_build_object('giftCardEmailClaimedAt', $2::bigint)
       where id = $1::uuid
-        and not (coalesce(extra, '{}'::jsonb) ? 'giftCardEmailClaimedAt')
-      returning id, business_id, customer_id, quote, fulfillment`,
-    [orderId, Date.now()],
+        and order_status <> 'cancelled' and reservation_status = 'fulfilled'
+        and (not (coalesce(extra, '{}'::jsonb) ? 'giftCardEmailClaimedAt')
+          or (not (extra ? 'giftCardEmailsSent') and (extra->>'giftCardEmailClaimedAt')::bigint < $2::bigint - 600000))
+      returning id, business_id, customer_id, quote, fulfillment, extra`,
+    [orderId, claimedAt],
   );
   const order = claimed[0];
   if (!order) return;
@@ -317,14 +338,20 @@ export async function emailOrderGiftCards(orderId: string, codes: string[]): Pro
 
   const { data: cards } = await admin
     .from("gift_cards")
-    .select("code_hash, initial_balance_minor, expires_at")
+    .select("code_hash, initial_balance_minor, expires_at, status")
     .eq("order_id", orderId);
   const byHash = new Map((cards ?? []).map((card) => [String(card.code_hash || ""), card]));
 
-  let sent = 0;
-  for (const code of codes) {
+  // Persist delivery progress separately for each unit. Only the stored
+  // order's codes are passed here, in stable issuance order.
+  const prior = (order.extra as Record<string, unknown>)?.giftCardDelivered;
+  const delivered = new Set<number>(Array.isArray(prior) ? prior : []);
+  for (const [index, code] of codes.entries()) {
+    if (delivered.has(index)) continue;
     const card = byHash.get(hashGiftCardCode(code));
+    if (!card || card.status !== "active" || (card.expires_at != null && Number(card.expires_at) <= Date.now())) continue;
     const ok = await sendGiftCardEmail({
+      deliveryKey: `gift-${orderId}-${index}`,
       to,
       recipientName: recipientEmail ? String(recipient.name || "") : String(buyer?.display_name || ""),
       businessId: String(order.business_id),
@@ -336,21 +363,21 @@ export async function emailOrderGiftCards(orderId: string, codes: string[]): Pro
       fromName: recipientEmail ? String(buyer?.display_name || "") : undefined,
       message: recipientEmail ? String(recipient.message || "") : undefined,
     });
-    if (ok) sent += 1;
-  }
-  if (sent === 0) {
-    // Nothing went out (mail down, or no address): drop the claim so the
-    // success page or a later confirm can try again.
-    await admin.sql(
-      `update public.orders set extra = extra - 'giftCardEmailClaimedAt' where id = $1::uuid`,
-      [orderId],
-    ).catch(() => undefined);
-    return;
+    if (ok) {
+      delivered.add(index);
+      await admin.sql(
+        `update public.orders set extra = extra || jsonb_build_object('giftCardDelivered', $2::jsonb)
+          where id = $1::uuid and extra->>'giftCardEmailClaimedAt' = $3::text`,
+        [orderId, JSON.stringify([...delivered]), String(claimedAt)],
+      );
+    }
   }
   await admin.sql(
     `update public.orders
-        set extra = coalesce(extra, '{}'::jsonb) || jsonb_build_object('giftCardEmailsSent', $2::int, 'giftCardEmailedTo', $3::text)
-      where id = $1::uuid`,
-    [orderId, sent, recipientEmail ? "recipient" : "buyer"],
-  ).catch(() => undefined);
+        set extra = case when $2::int = $5::int
+          then extra || jsonb_build_object('giftCardEmailsSent', $2::int, 'giftCardEmailedTo', $3::text)
+          else extra - 'giftCardEmailClaimedAt' end
+      where id = $1::uuid and extra->>'giftCardEmailClaimedAt' = $4::text`,
+    [orderId, delivered.size, recipientEmail ? "recipient" : "buyer", String(claimedAt), codes.length],
+  );
 }
