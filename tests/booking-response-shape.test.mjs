@@ -67,8 +67,8 @@ test("the confirmation screen still depends on the mapped fields", () => {
     "utf8"
   );
   assert.ok(
-    /confirmed\.start/.test(modal),
-    "expected the confirmation screen to read confirmed.start"
+    /bookingDate\(confirmed\.dateStr, confirmed\.start\)/.test(modal),
+    "confirmation should use the salon day with a timestamp fallback"
   );
   assert.ok(
     !/confirmed\.start_ms|confirmed\.service_name/.test(modal),

@@ -145,6 +145,10 @@ export default function BookingModal({
   const money = moneyIn(service?.currency);
   // yyyy-MM-dd storage keys - never localised.
   const timeZone = timezoneForCountry(country);
+  // Pair the salon's calendar day with its local time, including when the
+  // customer books from a different time zone. Older bookings may only have a timestamp.
+  const bookingDate = (day: string, start: number) =>
+    formatLongDate(locale, day ? new Date(day + "T12:00:00") : new Date(start));
   const days = useMemo(
     () => venueDays(timeZone, 14),
     [timeZone]
@@ -589,7 +593,7 @@ export default function BookingModal({
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={t("modal.title")} className="fixed inset-0 bg-black/60 z-50 flex items-stretch sm:items-center justify-center p-0 sm:p-4 backdrop-blur-sm">
+    <div role="dialog" aria-modal="true" aria-label={t("modal.title")} className="fixed inset-0 bg-black/60 z-[80] flex items-stretch sm:items-center justify-center p-0 sm:p-4 backdrop-blur-sm">
       {emailGate.dialog}
       <div className="bg-white sm:rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200 h-[100dvh] sm:h-auto sm:max-h-[90vh] flex flex-col">
         <div className="px-5 py-4 sm:p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50 shrink-0">
@@ -620,7 +624,7 @@ export default function BookingModal({
             <h4 className="font-bold text-2xl mb-2">{confirmed.serviceName}</h4>
             <p className="text-gray-600 mb-1">
               {t("modal.confirmedWhen", {
-                date: formatLongDate(locale, new Date(confirmed.start)),
+                date: bookingDate(confirmed.dateStr, confirmed.start),
                 time: formatTime(locale, confirmed.time),
               })}
             </p>
@@ -654,7 +658,7 @@ export default function BookingModal({
                 href={whatsappShareUrl(t("modal.shareWhatsappText", {
                   business: businessName,
                   service: confirmed.serviceName,
-                  date: formatLongDate(locale, new Date(confirmed.start)),
+                  date: bookingDate(confirmed.dateStr, confirmed.start),
                   time: formatTime(locale, confirmed.time),
                 }))}
                 target="_blank"
@@ -676,7 +680,7 @@ export default function BookingModal({
             <div className="mb-5 text-center">
               <h4 className="mb-1 text-xl font-bold">{depositStep.booking.serviceName}</h4>
               <p className="text-sm text-gray-600">
-                {formatLongDate(locale, new Date(depositStep.booking.start))} &middot; {formatTime(locale, depositStep.booking.time)}
+                {bookingDate(depositStep.booking.dateStr, depositStep.booking.start)} &middot; {formatTime(locale, depositStep.booking.time)}
               </p>
             </div>
             <DepositPayment
