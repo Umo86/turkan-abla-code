@@ -12,23 +12,15 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 const { homeMessages } = await import("../src/lib/i18n/messages/home.ts");
 const mapbox = await import("../src/lib/mapbox.ts");
 
-test("hero: one full-bleed photo with the words over it (no split, no cap at 768px)", () => {
+test("studio hero has a mobile portrait and a second desktop image, search and offers", () => {
   const home = read("src/app/page.tsx");
-  const hero = home.slice(home.indexOf("{/* ---- Hero"), home.indexOf("<TodaysDeals />"));
-  assert.match(hero, /src="\/hero\.jpg"[\s\S]*?fill[\s\S]*?sizes="100vw"/);
-  assert.match(hero, /preload fetchPriority="high"/);
-  assert.doesNotMatch(hero, /lg:grid-cols-2|max-h-\[768px\]|50vw/);
-  // ~88svh on desktop, ~80svh on phones.
-  assert.match(hero, /lg:min-h-\[max\(600px,min\(88svh,56\.25vw\)\)\]/);
-  assert.match(hero, /h-\[80svh\]/);
-  // Words and search are in the same grid cell as the photo on desktop.
-  assert.match(hero, /lg:row-end-5/);
-  assert.match(hero, /<div aria-hidden="true" className="hero-shade absolute inset-0" \/>/);
-  assert.match(hero, /<h1 className="t-display">/);
-  assert.match(hero, /<SearchForm \/>/);
-  assert.match(hero, /href="\/offers"/);
-  // The header stays transparent over the photo on the home page.
-  assert.match(read("src/components/Navbar.tsx"), /const overPhoto = isHome && !scrolled && !isOpen;/);
+  const css = read("src/app/studio.css");
+  assert.match(home, /left-photo.*1px, 40vw/);
+  assert.match(home, /right-photo.*100vw, 40vw.*preload fetchPriority="high"/);
+  assert.match(css, /@media [^{]*760px[\s\S]*?\.left-photo[^{}]*{\s*display: none/);
+  assert.match(home, /<h1>.*<em>.*<\/h1>/);
+  assert.match(home, /<SearchForm \/>/);
+  assert.match(home, /href="\/offers"/);
 });
 
 test("hero shade is LIGHT: never darker than 0.62, and 0.05 over the faces", () => {

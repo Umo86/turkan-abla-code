@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
+import "./studio.css";
 
 /**
  * The app has always styled headings with `font-playfair`, but no webfont was
@@ -137,7 +138,7 @@ export default async function RootLayout({
   if (landing) {
     return (
       <html lang={locale} className={`${inter.variable} ${playfair.variable}`}>
-        <body className="flex flex-col min-h-screen">
+        <body className="studio-market flex flex-col min-h-screen">
           <AnalyticsScripts />
           <LocaleProvider initialLocale={locale}>
             {children}
@@ -151,7 +152,7 @@ export default async function RootLayout({
   if (comingSoon) {
     return (
       <html lang={locale} className={`${inter.variable} ${playfair.variable}`}>
-        <body className="flex flex-col min-h-screen">
+        <body className="studio-market flex flex-col min-h-screen">
           <LocaleProvider initialLocale={locale}>{children}</LocaleProvider>
         </body>
       </html>
@@ -160,7 +161,7 @@ export default async function RootLayout({
 
   return (
     <html lang={locale} className={`${inter.variable} ${playfair.variable}`}>
-      <body className="flex flex-col min-h-screen">
+      <body className="studio-market flex flex-col min-h-screen">
         <AnalyticsScripts />
         <ServiceWorkerRegister />
         <LocaleProvider initialLocale={locale}>

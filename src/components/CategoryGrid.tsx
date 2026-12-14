@@ -10,10 +10,12 @@ import { categoryLabelKey, homeMessages } from "@/lib/i18n/messages/home";
 // `category` is the stored English value that goes into the query string and is
 // compared against business records. Only `nameKey` / `descKey` are translated.
 const featuredCategories = [
-  { category: "Hair Styling", image: "/hero.jpg", nameKey: "categories.tile.hair.name", descKey: "categories.tile.hair.desc" },
-  { category: "Spa & Massage", image: "/massage.jpg", nameKey: "categories.tile.spa.name", descKey: "categories.tile.spa.desc" },
-  { category: "Nails", image: "/nails.jpg", nameKey: "categories.tile.nails.name", descKey: "categories.tile.nails.desc" },
-  { category: "Facials & Skin", image: "/facials.jpg", nameKey: "categories.tile.skin.name", descKey: "categories.tile.skin.desc" },
+  ["Hair Styling", "/cat_hair_1783603331280.jpg", "categories.tile.hair.name"],
+  ["Nails", "/nails.jpg", "categories.tile.nails.name"],
+  ["Makeup", "/cat_makeup_1783603340316.jpg", "category.Makeup"],
+  ["Facials & Skin", "/facials.jpg", "categories.tile.skin.name"],
+  ["Spa & Massage", "/massage.jpg", "category.Spa & Massage"],
+  ["Aesthetics", "/cat_aesthetics_1783603369394.jpg", "category.Aesthetics"],
 ] as const;
 
 export default function CategoryGrid() {
@@ -36,30 +38,20 @@ export default function CategoryGrid() {
   );
 
   return (
-    <section className="bg-white py-16 md:py-20">
+    <section className="studio-categories">
       <div className="container-page">
         <div className="mb-8 flex items-end justify-between gap-6 md:mb-12">
           <div>
             <h2 className="section-title">{t("categories.title")}</h2>
-            <p className="section-lede">{t("categories.subtitle")}</p>
           </div>
           <Link href="/discover" className="hidden min-h-[44px] items-center whitespace-nowrap font-semibold underline decoration-accent decoration-2 underline-offset-4 md:inline-flex">{t("categories.viewAll")}</Link>
         </div>
 
-        <div className="mb-10 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-6 md:mb-20 lg:grid-cols-4">
-          {featuredCategories.map((cat, i) => (
-            <Link href={`/discover?category=${encodeURIComponent(cat.category)}`} key={i} className="group">
-              <div className="relative mb-4 aspect-[4/5] overflow-hidden bg-gray-100">
-                <Image
-                  src={cat.image}
-                  alt={t(cat.nameKey)}
-                  fill
-                  sizes="(min-width: 1024px) 270px, 50vw"
-                  className="object-cover transition-opacity duration-300 group-hover:opacity-90"
-                />
-              </div>
-              <h3 className="t-h3 group-hover:underline group-hover:underline-offset-4">{t(cat.nameKey)}</h3>
-              <p className="mt-1 text-sm text-gray-600">{t(cat.descKey)}</p>
+        <div className="studio-tiles">
+          {featuredCategories.map(([category, image, key]) => (
+            <Link href={`/discover?category=${encodeURIComponent(category)}`} key={category}>
+              <span><Image src={image} alt="" fill sizes="(min-width: 768px) 175px, 30vw" className="object-cover" /></span>
+              {t(key)}
             </Link>
           ))}
         </div>

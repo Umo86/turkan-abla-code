@@ -319,7 +319,7 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-gray-50">
+    <div className="studio-dashboard min-h-screen flex flex-col md:flex-row bg-gray-50">
       <aside className="w-full md:w-64 bg-black text-white flex flex-col p-3 md:p-5">
         <div className="mb-3 md:mb-8">
           <div className="flex items-start justify-between gap-3">

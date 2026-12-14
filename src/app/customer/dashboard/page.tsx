@@ -363,7 +363,7 @@ function CustomerDashboard() {
   const newCustomer = upcomingBookings.length === 0 && activeVoucherCount === 0 && giftCreditByCurrency.size === 0 && purchases.length === 0 && reviews.length === 0;
 
   return (
-    <div className="min-h-screen md:h-screen bg-cream flex flex-col md:flex-row md:overflow-hidden">
+    <div className="studio-dashboard min-h-screen md:h-screen bg-cream flex flex-col md:flex-row md:overflow-hidden">
       {/* Phone: slim header + sticky scrollable tab bar instead of a full-screen sidebar */}
       {/* r43 phone header: 56px, black, avatar and name. Sign out and the
           language switch are at the end of "More". */}

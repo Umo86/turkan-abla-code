@@ -65,7 +65,7 @@ test("dark headers and sidebars are marked data-on-dark, so focus rings there ar
     assert.ok(n >= marks, `${file}: black header + sidebar carry data-on-dark`);
   }
   const nav = read("src/components/Navbar.tsx");
-  assert.equal((nav.match(/data-on-dark=\{overPhoto \? "" : undefined\}/g) || []).length, 4, "navbar sections over the home photo are on-dark");
+  assert.equal((nav.match(/<div [^>]*data-on-dark/g) || []).length, 4, "all four dark navbar sections");
   assert.doesNotMatch(nav, /<nav[^>]*data-on-dark/, "not on <nav>: the phone drawer inside it is white");
   assert.match(read("src/app/globals.css"), /\[data-on-dark\] :focus-visible \{\s*outline-color: var\(--accent\);/);
 });

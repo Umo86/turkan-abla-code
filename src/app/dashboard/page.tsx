@@ -461,7 +461,7 @@ function BusinessDashboardContent() {
   const calendarHours = toCalendarHours(publicProfile?.hours);
 
   return (
-    <div className="min-h-screen md:h-screen bg-cream flex flex-col md:flex-row md:overflow-hidden">
+    <div className="studio-dashboard min-h-screen md:h-screen bg-cream flex flex-col md:flex-row md:overflow-hidden">
       {/* Phone: slim header + sticky scrollable tab bar (the sidebar is desktop only) */}
       {/* r28: at 320-400px (Turkish especially) the label wrapped one word or
           letter group per line, because the "View public profile" link took

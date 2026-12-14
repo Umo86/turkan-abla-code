@@ -23,9 +23,12 @@ export function useEmailCodeLogin(onSignedIn: (user: User) => Promise<void> | vo
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [resendWait, setResendWait] = useState(0);
+  const [ready, setReady] = useState(false);
+  const busy = useRef(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
+    setReady(true);
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
@@ -47,7 +50,8 @@ export function useEmailCodeLogin(onSignedIn: (user: User) => Promise<void> | vo
    * OTP sign-in registers unknown emails by default). */
   const sendCode = async (opts?: { requireExisting?: boolean }) => {
     const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail) return false;
+    if (!cleanEmail || busy.current) return false;
+    busy.current = true;
     setLoading(true);
     setError("");
     try {
@@ -56,10 +60,13 @@ export function useEmailCodeLogin(onSignedIn: (user: User) => Promise<void> | vo
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email: cleanEmail }),
-        }).then((r) => r.json()).catch(() => null);
-        // available === true means NO account with this email; null (check
-        // failed) falls through to the send so a hiccup can never block login.
-        if (check && check.available === true) {
+        });
+        // An unknown address can create an account at the OTP provider.
+        // Never treat a failed or malformed lookup as an existing account.
+        if (!check.ok) throw new Error("account_lookup_failed");
+        const result = await check.json();
+        if (typeof result?.available !== "boolean") throw new Error("account_lookup_failed");
+        if (result.available === true) {
           setError("no_account");
           return false;
         }
@@ -74,17 +81,20 @@ export function useEmailCodeLogin(onSignedIn: (user: User) => Promise<void> | vo
       setError("send_failed");
       return false;
     } finally {
+      busy.current = false;
       setLoading(false);
     }
   };
 
   /** Step 2: redeem the code. */
   const submitCode = async () => {
+    if (busy.current) return false;
     const cleanCode = code.trim();
-    if (cleanCode.length < 6) {
+    if (!/^\d{6}$/.test(cleanCode)) {
       setError("invalid_code");
       return false;
     }
+    busy.current = true;
     setLoading(true);
     setError("");
     try {
@@ -99,8 +109,10 @@ export function useEmailCodeLogin(onSignedIn: (user: User) => Promise<void> | vo
       const message = err instanceof Error ? err.message : "";
       const code = (err as { code?: string } | null)?.code;
       setError(message === "access_denied" ? "access_denied" : message === "no_session" ? "no_session" : code === "invalid_code" ? "invalid_code" : "login_failed");
-      setLoading(false);
       return false;
+    } finally {
+      busy.current = false;
+      setLoading(false);
     }
   };
 
@@ -111,6 +123,7 @@ export function useEmailCodeLogin(onSignedIn: (user: User) => Promise<void> | vo
   };
 
   return {
+    ready,
     step,
     email,
     setEmail,

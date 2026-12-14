@@ -18,6 +18,9 @@ const en = {
   // ---- shell
   "wiz.metaTitle": "List your business | Turkan Abla",
   "wiz.metaDescription": "Create your free Turkan Abla business account in about three minutes. No card needed.",
+  "wiz.setup": "Business setup",
+  "wiz.build": "Build your",
+  "wiz.profile": "business profile.",
   "wiz.stepOf": "Step {n} of {total} · {name}",
   "wiz.progressLabel": "Sign-up progress",
   "wiz.step.account": "Your account",
@@ -51,8 +54,8 @@ const en = {
   "wiz.why": "Why we ask:",
 
   // ---- step 1: your account
-  "acc.title": "Create your free business account",
-  "acc.intro": "Verify your email, then tell us about your business. No card needed.",
+  "acc.title": "Create your business account",
+  "acc.intro": "Start for free. No card needed.",
   "acc.where.legend": "Where is your business based?",
   "acc.where.help": "Choose your registered country. It sets your currency and only support can change it later.",
   "acc.price.plans": "Free to start on {plan}: no monthly fee, no card needed, and no commission on any booking. Other plans are in your dashboard.",
@@ -242,6 +245,9 @@ const en = {
 const tr: TrOf<typeof en> = {
   "wiz.metaTitle": "İşletmenizi ekleyin | Turkan Abla",
   "wiz.metaDescription": "Ücretsiz Turkan Abla işletme hesabınızı yaklaşık üç dakikada oluşturun. Kart bilgisi gerekmez.",
+  "wiz.setup": "İşletme kurulumu",
+  "wiz.build": "İşletme profilinizi",
+  "wiz.profile": "oluşturun.",
   "wiz.stepOf": "Adım {n}/{total} · {name}",
   "wiz.progressLabel": "Kayıt ilerlemesi",
   "wiz.step.account": "Hesabınız",

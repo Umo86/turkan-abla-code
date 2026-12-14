@@ -2,7 +2,6 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { isWrongCodeError } from "@/lib/errors";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
@@ -212,8 +211,9 @@ function CustomerAuthInner() {
   /** Signed in (any way): finish a pending verification, then go where she was going. */
   const continueSignedIn = async () => {
     await finishVerificationHere();
-    const user = await getSupabaseUser().catch(() => null);
-    const profile = user ? await getSupabaseUserProfile(user.id) : null;
+    const user = await getSupabaseUser();
+    if (!user) throw new Error("no_session");
+    const profile = await getSupabaseUserProfile(user.id, { throwOnError: true });
     if (!profile) {
       // Signed in without a profile (an account started and never finished,
       // or a fresh start after a takeover reset): the short form, minus email.
@@ -237,7 +237,7 @@ function CustomerAuthInner() {
       const { data } = await createClient().auth.getSession();
       if (!active || !data.session?.user) return;
       await continueSignedIn();
-    })();
+    })().catch(() => { if (active) setError(t("state.error")); });
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -423,19 +423,19 @@ function CustomerAuthInner() {
   );
 
   return (
-    <main className="flex flex-col lg:flex-row bg-white lg:min-h-[calc(100vh-72px)]">
-      <div className="w-full lg:flex-1 flex items-start lg:items-center justify-center px-6 py-10 md:p-12 relative z-10 bg-white">
-        <div className="w-full max-w-md">
+    <main className="studio-auth">
+      <div className="studio-panel">
+        <div className="w-full">
           {/* r43: the header already carries the logo; the page has a real H1. */}
-          <div className="mb-8">
+          <div className="studio-auth-title mb-6">
             <p className="eyebrow mb-3">{t("auth.portal")}</p>
             <h1 className="font-playfair text-[2rem] leading-tight">{(isLogin && screen === "form") || screen === "existing" ? t("auth.signInTitle") : tv("register.title")}</h1>
             {screen === "form" && (
               <div className="mt-6 grid grid-cols-2 gap-1 rounded bg-gray-100 p-1" role="group">
-                <button type="button" aria-pressed={isLogin} onClick={() => { if (!isLogin && login.step === "email") login.setEmail(email); setIsLogin(true); setError(""); setFieldErrors({}); login.setError(""); }} className={`min-h-[44px] rounded px-4 text-[15px] font-semibold transition ${isLogin ? "bg-ink text-white" : "text-gray-700 hover:text-ink"}`}>
+                <button type="button" disabled={login.loading || loading} aria-pressed={isLogin} onClick={() => { if (!isLogin && login.step === "email") login.setEmail(email); setIsLogin(true); setError(""); setFieldErrors({}); login.setError(""); }} className={`min-h-[44px] rounded px-4 text-[15px] font-semibold transition ${isLogin ? "bg-ink text-white" : "text-gray-700 hover:text-ink"}`}>
                   {t("auth.tabSignIn")}
                 </button>
-                <button type="button" aria-pressed={!isLogin} onClick={() => { if (isLogin) setEmail(login.email); setIsLogin(false); setError(""); login.setError(""); }} className={`min-h-[44px] rounded px-4 text-[15px] font-semibold transition ${!isLogin ? "bg-ink text-white" : "text-gray-700 hover:text-ink"}`}>
+                <button type="button" disabled={login.loading || loading} aria-pressed={!isLogin} onClick={() => { if (isLogin) { setEmail(login.email); login.backToEmail(); } setIsLogin(false); setError(""); login.setError(""); }} className={`min-h-[44px] rounded px-4 text-[15px] font-semibold transition ${!isLogin ? "bg-ink text-white" : "text-gray-700 hover:text-ink"}`}>
                   {t("auth.tabSignUp")}
                 </button>
               </div>
@@ -461,7 +461,7 @@ function CustomerAuthInner() {
             </div>
           )}
 
-          <AnimatePresence mode="wait">
+          <AnimatePresence mode="wait" initial={false}>
             {screen === "existing" ? (
               <motion.div key="existing" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-5" data-screen="existing">
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green-50 text-green-700">
@@ -526,9 +526,9 @@ function CustomerAuthInner() {
                   <>
                     <div>
                       <label htmlFor="customer-login-email" className="block text-sm font-medium text-gray-800 mb-2">{t("auth.field.email")}</label>
-                      <input id="customer-login-email" type="email" inputMode="email" autoComplete="email" value={login.email} onChange={(e) => login.setEmail(e.target.value)} className="w-full min-h-[48px] px-4 rounded border border-gray-400 focus:outline-none focus:border-ink bg-white transition text-base" required />
+                      <input id="customer-login-email" disabled={!login.ready || login.loading} type="email" inputMode="email" autoComplete="email" value={login.email} onChange={(e) => login.setEmail(e.target.value)} className="w-full min-h-[48px] px-4 rounded border border-gray-400 focus:outline-none focus:border-ink bg-white transition text-base" required />
                     </div>
-                    <button type="submit" disabled={login.loading} className="btn-rose mt-2 w-full disabled:opacity-50">
+                    <button type="submit" disabled={!login.ready || login.loading} className="btn-rose mt-2 w-full disabled:opacity-50">
                       {login.loading ? t("auth.signingIn") : t("login.code.sendButton")}
                     </button>
                     <p className="text-center text-sm text-gray-700" data-cross-signin>
@@ -549,7 +549,7 @@ function CustomerAuthInner() {
                       disabled={login.loading}
                       autoFocus
                     />
-                    <button type="submit" disabled={login.loading} className="btn-rose mt-2 w-full disabled:opacity-50">
+                    <button type="submit" disabled={!login.ready || login.loading} className="btn-rose mt-2 w-full disabled:opacity-50">
                       {login.loading ? t("auth.signingIn") : t("login.code.submit")}
                     </button>
                     <AutoSubmitOnSix code={login.code} busy={login.loading} submit={() => void login.submitCode()} />
@@ -571,7 +571,7 @@ function CustomerAuthInner() {
                 <div data-field="email">
                   <label htmlFor="customer-register-email" className="mb-2 block text-sm font-medium text-gray-800">{tv("register.email")}</label>
                   <input
-                    id="customer-register-email"
+                    id="customer-register-email" disabled={!login.ready}
                     type="email"
                     inputMode="email"
                     autoComplete="email"
@@ -600,15 +600,6 @@ function CustomerAuthInner() {
         </div>
       </div>
 
-      {/* Right side - image (hidden on phones: the form comes first) */}
-      {/* The photo is 896px wide: the panel never grows past it. */}
-      <div className="hidden lg:block w-full lg:w-1/2 lg:max-w-[896px] relative lg:min-h-[calc(100vh-72px)] bg-black">
-        <Image src="/customer_auth_model.jpg" alt={t("auth.hero.imageAlt")} fill sizes="(min-width: 1024px) 50vw, 1px" preload={false} loading="eager" fetchPriority="high" className="object-cover" />
-        <div data-on-dark className="absolute inset-0 flex flex-col justify-end bg-[linear-gradient(to_bottom,transparent_45%,rgba(0,0,0,.7))] p-12 xl:p-16">
-          <h2 className="mb-4 font-playfair text-4xl text-white">{t("auth.hero.title")}</h2>
-          <p className="max-w-md text-lg leading-relaxed text-white/85">{t("auth.hero.body")}</p>
-        </div>
-      </div>
     </main>
   );
 }

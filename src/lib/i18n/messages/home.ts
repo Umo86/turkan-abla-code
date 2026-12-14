@@ -31,9 +31,13 @@ import type { Messages, TFunction, TrOf } from "../t.ts";
 
 const en = {
   // ---- home: hero
-  "home.hero.eyebrow": "Find Turkish-speaking beauty professionals anywhere",
-  "home.hero.title": "Find and book your next beauty appointment",
-  "home.hero.subtitle": "Compare salons and professionals, prices and appointment options before you create an account.",
+  "home.hero.eyebrow": "The beauty marketplace",
+  "home.hero.title": "Find your",
+  "home.hero.highlight": "glow.",
+  "home.hero.subtitle": "Book Turkish-speaking beauty professionals near you.",
+  "search.date": "Date",
+  "search.anyDate": "Any date",
+  "search.preferred": "Preferred date",
   "home.hero.offersCta": "Explore current offers",
 
   // ---- home: "How to book", three numbered steps for customers
@@ -89,17 +93,17 @@ const en = {
 
   // ---- the search form, and the identical controls on /discover
   "search.formAria": "Find a beauty appointment",
-  "search.service": "Service",
-  "search.city": "City",
+  "search.service": "Treatment",
+  "search.city": "Location",
   "search.area": "Area",
-  "search.allServices": "All services",
+  "search.allServices": "All treatments",
   "search.allCities": "All cities",
   "search.allAreas": "All areas",
   "search.selectCityFirst": "Select a city first",
   "search.submit": "Search",
 
   // ---- the category grid
-  "categories.title": "Browse by category",
+  "categories.title": "Browse treatments",
   "categories.subtitle": "Hair, nails, skin, spa and more, from salons and professionals near you.",
   "categories.viewAll": "View all",
   "categories.allServices": "All services",
@@ -320,9 +324,13 @@ const en = {
 
 const tr: TrOf<typeof en> = {
   // ---- home: hero
-  "home.hero.eyebrow": "Dünyanın her yerinde Türkçe konuşan güzellik uzmanlarını bulun",
-  "home.hero.title": "Bir sonraki güzellik randevunuzu bulun ve hemen alın",
-  "home.hero.subtitle": "Hesap oluşturmadan önce salonları ve uzmanları, fiyatları ve randevu seçeneklerini karşılaştırın.",
+  "home.hero.eyebrow": "Güzellik platformu",
+  "home.hero.title": "Işıltınızı",
+  "home.hero.highlight": "keşfedin.",
+  "home.hero.subtitle": "Yakınınızdaki Türkçe konuşan güzellik uzmanlarından randevu alın.",
+  "search.date": "Tarih",
+  "search.anyDate": "Tüm tarihler",
+  "search.preferred": "Tercih edilen tarih",
   "home.hero.offersCta": "Güncel fırsatları keşfet",
 
   // ---- home: "How to book"

@@ -480,7 +480,7 @@ export const getSupabaseAccessToken = async () => {
   return session?.access_token ?? null;
 };
 
-export const getSupabaseUserProfile = async (userId: string) => {
+export const getSupabaseUserProfile = async (userId: string, options?: { throwOnError?: boolean }) => {
   const supabase = createClient();
   const { data, error } = await supabase
     .from("profiles")
@@ -489,6 +489,7 @@ export const getSupabaseUserProfile = async (userId: string) => {
     .maybeSingle();
 
   if (error) {
+    if (options?.throwOnError) throw error;
     console.warn("Supabase fetch profile notice:", error.message);
     return null;
   }

@@ -841,8 +841,8 @@ export default function BusinessStartWizard() {
   if (step === "payments") { title = tAny("pm.title"); intro = tAny("pm.lede"); }
 
   return (
-    <main className="min-h-screen bg-cream">
-      <header className="border-b border-gray-200 bg-white">
+    <main className="studio-setup min-h-screen">
+      <header data-on-dark className="border-b border-gray-200 bg-white">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
           <Link href="/" className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap font-playfair text-lg font-bold sm:text-xl">
             <BrandMark /> Turkan Abla
@@ -860,7 +860,19 @@ export default function BusinessStartWizard() {
 
       <p aria-live="polite" className="sr-only">{announceStep ? t("wiz.stepOf", { n: stepNumber(announceStep), total: BUSINESS_STEPS.length, name: t(`wiz.step.${announceStep}`) }) : ""}</p>
 
-      <div className="mx-auto max-w-2xl px-4 py-6 sm:py-10">
+      <div className="studio-setup-grid">
+        <aside className="studio-rail" data-on-dark>
+          <p className="eyebrow">{t("wiz.setup")}</p>
+          <h2>{t("wiz.build")} <em>{t("wiz.profile")}</em></h2>
+          <ol aria-label={t("wiz.progressLabel")}>
+            {BUSINESS_STEPS.map((name, i) => (
+              <li key={name} aria-current={name === step ? "step" : undefined}>
+                <span>{i + 1}</span>{t(`wiz.step.${name}`)}
+              </li>
+            ))}
+          </ol>
+        </aside>
+        <div className="studio-setup-content">
         {loadFailed ? (
           <StepAlert message={t("wiz.loadFailed")}>
             <button type="button" onClick={() => window.location.reload()} className="mt-3 min-h-[48px] rounded-xl bg-black px-5 font-semibold text-white btn-hover">{t("wiz.reload")}</button>
@@ -995,6 +1007,7 @@ export default function BusinessStartWizard() {
             <> {t("wiz.helpWa")} <a href={waUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center gap-1.5 font-semibold underline"><WhatsAppIcon className="h-4 w-4" />{t("wiz.helpWaLink")}</a></>
           ) : null}
         </p>
+        </div>
       </div>
     </main>
   );

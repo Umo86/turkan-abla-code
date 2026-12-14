@@ -15,13 +15,7 @@ import { serverT } from "@/utils/serverT";
 import { headers } from "next/headers";
 import { jobsEnabledIn } from "@/lib/jobs";
 
-/**
- * r48 home. The hero is one big photo (public/hero.jpg, 2560 x 1440) with the
- * words laid over it. The photo stays bright: a soft shade sits only where the
- * text is (left on desktop, bottom on phones) and fades out over the faces.
- * On phones the search card sits just under the photo so the headline never
- * covers a face.
- */
+
 export default async function Home() {
   const t = await serverT(homeMessages);
   const tJobs = await serverT(jobsMessages);
@@ -39,56 +33,24 @@ export default async function Home() {
 
   return (
     <main className="min-h-screen bg-background">
-      {/* ---- Hero: full-bleed photo, words over it ---------------------
-          One grid. Phones: row 1 = photo with the headline at its foot,
-          row 2 = the search card. Desktop: the photo fills every row and the
-          headline + search sit in the middle rows on the left. */}
-      <section
-        data-on-dark
-        className="hero relative isolate grid bg-ink text-white lg:min-h-[max(600px,min(88svh,56.25vw))] lg:grid-rows-[minmax(96px,1fr)_auto_auto_minmax(40px,1fr)]"
-      >
-        <div className="relative col-start-1 row-start-1 h-[80svh] max-h-[860px] min-h-[540px] lg:row-end-5 lg:h-auto lg:max-h-none lg:min-h-0">
-          <Image
-            src="/hero.jpg"
-            alt=""
-            fill
-            sizes="100vw"
-            className="object-cover object-[64%_30%] lg:object-[100%_30%]"
-            preload fetchPriority="high"
-          />
-          {/* Light shade only where the words are. */}
-          <div aria-hidden="true" className="hero-shade absolute inset-0" />
+      <section className="studio-hero" data-on-dark>
+        <div className="studio-photo left-photo"><Image src="/cat_makeup_1783603340316.jpg" alt="" fill sizes="(max-width: 760px) 1px, 40vw" className="object-cover" /></div>
+        <div className="studio-photo right-photo"><Image src="/vogue_hair.jpg" alt="" fill sizes="(max-width: 760px) 100vw, 40vw" preload fetchPriority="high" className="object-cover" /></div>
+        <div className="studio-headline">
+          <p className="eyebrow">{t("home.hero.eyebrow")}</p>
+          <h1>{t("home.hero.title")} <em>{t("home.hero.highlight")}</em></h1>
+          <p>{t("home.hero.subtitle")}</p>
         </div>
-
-        <div className="container-page relative col-start-1 row-start-1 self-end pb-7 lg:row-start-2 lg:self-auto lg:pb-0">
-          <div className="hero-copy max-w-[34rem] lg:max-w-[25rem] xl:max-w-[34rem]">
-            <p className="eyebrow mb-4 text-white">{t("home.hero.eyebrow")}</p>
-            <h1 className="t-display">{t("home.hero.title")}</h1>
-            <p className="t-lead mt-4 text-white lg:mt-5">{t("home.hero.subtitle")}</p>
-          </div>
-        </div>
-
-        <div className="container-page relative col-start-1 row-start-2 pb-10 pt-1 lg:row-start-3 lg:pb-0 lg:pt-0">
-          <div className="max-w-[34rem] lg:max-w-[30rem] xl:max-w-[34rem]">
-            <div className="lg:mt-7">
-              <SearchForm />
-            </div>
-            <div className="hero-copy mt-4 flex flex-col gap-1 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
-              <Link href="/offers" className="btn-link text-white">
-                {t("home.hero.offersCta")} <ArrowRight size={16} aria-hidden="true" />
-              </Link>
-              {/* "Post a job": one quiet line, not another hero button. */}
-              {showPostJob && (
-                <p className="text-white">
-                  {tJobs("jobs.cta.homeLine")}{" "}
-                  <Link href="/customer/jobs/new" className="inline-flex min-h-[44px] items-center font-semibold text-white underline underline-offset-4">{tJobs("jobs.cta.post")}</Link>
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
+        <SearchForm />
       </section>
 
+      <CategoryGrid />
+      <div className="container-page flex flex-wrap items-center justify-center gap-x-8 gap-y-1 pb-8 text-sm">
+        <Link href="/offers" className="btn-link">{t("home.hero.offersCta")} <ArrowRight size={16} aria-hidden="true" /></Link>
+        {showPostJob && <p>{tJobs("jobs.cta.homeLine")}{" "}
+          <Link href="/customer/jobs/new" className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-4">{tJobs("jobs.cta.post")}</Link>
+        </p>}
+      </div>
       <TodaysDeals />
       <FeaturedPartners />
 
@@ -117,8 +79,6 @@ export default async function Home() {
           </div>
         </div>
       </section>
-
-      <CategoryGrid />
 
       {/* ---- Compact business band -------------------------------------- */}
       <section data-on-dark className="bg-ink py-14 text-white md:py-20">

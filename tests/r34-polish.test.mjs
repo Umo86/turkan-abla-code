@@ -52,8 +52,7 @@ test("B2: hero images ask for high fetch priority (Next 16 `priority` no longer 
     "src/app/partners/page.tsx", "src/components/NotFoundScreen.tsx", "src/app/coming-soon/page.tsx",
   ];
   for (const f of heroes) assert.match(read(f), /preload\s+fetchPriority="high"/, f);
-  // Sign-in photo is hidden on phones: no preload, phones fetch a tiny variant.
-  assert.match(read("src/app/customer/page.tsx"), /sizes="\(min-width: 1024px\) 50vw, 1px" preload=\{false\} loading="eager" fetchPriority="high"/);
+  assert.doesNotMatch(read("src/app/customer/page.tsx"), /<Image\s/, "sign-in uses CSS instead of fetching a photo");
 });
 
 test("A8: headings balance and paragraphs avoid orphans", () => {
@@ -267,11 +266,11 @@ test("r34 check: business page images that the optimizer cannot fetch (https, da
 
 test("r43/r48: home hero, no slow zoom, one H1 token (r48: full-bleed, see r48-home-map.test.mjs)", () => {
   const home = read("src/app/page.tsx");
-  assert.match(home, /<h1 className="t-display">/);
+  assert.equal((home.match(/<h1\b/g) || []).length, 1);
   assert.doesNotMatch(home, /animate-slow-zoom|drop-shadow/);
   // r48: hero.jpg is now 2560 x 1440, so it may fill the whole width.
   assert.doesNotMatch(home, /lg:max-h-\[768px\]/);
-  assert.match(home, /sizes="100vw"/);
+  assert.match(home, /sizes="\(max-width: 760px\) 100vw, 40vw"/);
   assert.doesNotMatch(read("tailwind.config.js"), /slow-zoom/);
   assert.ok(!existsSync(join(root, "src/components/ValueProp.tsx")), "ValueProp merged into the three numbered steps");
   assert.match(home, /<CompetitorComparison compact \/>/, "the comparison stays on the home page");

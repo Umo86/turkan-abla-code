@@ -417,7 +417,7 @@ export default function CustomerOnboarding() {
   if (!profileReady || authLoading) return <main className="min-h-screen grid place-items-center bg-[#f7f7f7]"><p className="text-gray-600">{t("onboarding.loadingProfile")}</p></main>;
 
   return (
-    <main className="min-h-screen bg-[#f7f7f7] px-4 py-8 md:py-14">
+    <main className="studio-profile min-h-screen bg-[#f7f7f7] px-4 py-8 md:py-14">
       <div className="mx-auto max-w-4xl">
         <OnboardingHeader step={step} onSignOut={handleLogout} />
 

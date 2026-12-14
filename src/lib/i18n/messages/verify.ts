@@ -24,7 +24,7 @@ const en = {
   "api.unknownAction": "Unknown request.",
 
   // --- one-screen registration -------------------------------------------------
-  "register.title": "Create your account",
+  "register.title": "Join Turkan Abla",
   "register.subtitle": "No password needed. Add your preferences later.",
   "register.returnToBooking": "After signup you’ll return to your selected appointment. Confirm your email to book.",
   "register.firstName": "First name",

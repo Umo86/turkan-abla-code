@@ -113,7 +113,11 @@ function QuietTimeBadge({ percent, className = "" }: { percent: number; classNam
   );
 }
 
-function MapListingCard({ business, selected, onSelect }: { business: PublicBusiness; selected: boolean; onSelect: () => void }) {
+function listingHref(business: PublicBusiness, date: string) {
+  return businessPath(business) + (date ? "?date=" + encodeURIComponent(date) : "");
+}
+
+function MapListingCard({ business, date, selected, onSelect }: { date: string; business: PublicBusiness; selected: boolean; onSelect: () => void }) {
   const t = useT(homeMessages);
   return (
     <article className={`overflow-hidden rounded-2xl border-2 bg-white transition ${selected ? "border-accent shadow-lg shadow-accent/15" : "border-transparent shadow-sm hover:border-gray-200"}`} aria-label={selected ? t("discover.listing.ariaSelected", { name: providerName(t, business.name) }) : t("discover.listing.aria", { name: providerName(t, business.name) })}>
@@ -133,7 +137,7 @@ function MapListingCard({ business, selected, onSelect }: { business: PublicBusi
           </div>
         </div>
       </button>
-      <Link href={businessPath(business)} className="block border-t border-gray-100 px-4 py-3 text-center text-sm font-bold text-gray-900 btn-hover">{t("listing.viewServices")}</Link>
+      <Link href={listingHref(business, date)} className="block border-t border-gray-100 px-4 py-3 text-center text-sm font-bold text-gray-900 btn-hover">{t("listing.viewServices")}</Link>
     </article>
   );
 }
@@ -170,6 +174,7 @@ export default function DiscoverPage() {
         }))
       : business.matchReasons.map((reason) => (matchReasonKeys[reason] ? t(matchReasonKeys[reason]) : reason));
   const [businessSearch, setBusinessSearch] = useState("");
+  const [date, setDate] = useState("");
   const [category, setCategory] = useState("All");
   const [city, setCity] = useState("");
   const [area, setArea] = useState("");
@@ -210,6 +215,8 @@ export default function DiscoverPage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const day = params.get("date") || "";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day))) setDate(day);
     setCategory(params.get("category") || "All");
     setBusinessSearch(params.get("business") || "");
     setCity(params.get("city") || "");
@@ -393,7 +400,7 @@ export default function DiscoverPage() {
     postcode: business.postcode,
     lat: business.lat,
     lng: business.lng,
-    href: businessPath(business),
+    href: listingHref(business, date),
   }));
 
   useEffect(() => {
@@ -408,7 +415,7 @@ export default function DiscoverPage() {
   }, [selectedMapBusinessId]);
 
   return (
-    <main className="min-h-screen bg-cream">
+    <main className="studio-discover min-h-screen bg-cream">
       <section className="container-page py-8 md:py-14">
         <div className="mb-6 flex flex-col justify-between gap-4 md:mb-10 md:flex-row md:items-end">
           <div>
@@ -422,6 +429,17 @@ export default function DiscoverPage() {
           </div>
         </div>
 
+        {date && (
+          <button type="button" className="mb-5 inline-flex min-h-11 items-center gap-3 rounded-full border border-accent px-4 text-sm" onClick={() => {
+            setDate("");
+            const url = new URL(window.location.href);
+            url.searchParams.delete("date");
+            window.history.replaceState(window.history.state, "", url);
+          }}>
+            {t("search.preferred")} · {new Date(date + "T12:00:00").toLocaleDateString(locale === "tr" ? "tr-TR" : "en-GB", {day:"numeric",month:"long"})}
+            <span aria-hidden="true">×</span>
+          </button>
+        )}
         {/* Phones: the filter bar sticks under the header while the results scroll. */}
         <div className="sticky top-[60px] z-20 -mx-6 mb-6 max-h-[calc(100svh-60px)] overflow-y-auto border-y border-black/[.08] bg-white px-6 py-3 md:static md:mx-0 md:max-h-none md:overflow-visible md:rounded-lg md:border md:p-5">
           <button type="button" onClick={() => setShowMobileFilters((value) => !value)} aria-expanded={showMobileFilters} className="flex min-h-12 w-full items-center justify-center gap-2 rounded border border-gray-400 px-5 font-semibold text-ink md:hidden btn-hover">
@@ -546,7 +564,7 @@ export default function DiscoverPage() {
               <div className="space-y-3 bg-[#f7f7f7] p-4 lg:order-1 lg:max-h-[62vh] lg:min-h-[420px] lg:overflow-y-auto lg:border-r lg:border-gray-200">
                 {filteredBusinesses.map((business) => {
                   const selected = business.id === selectedMapBusinessId;
-                  return <div key={business.id} ref={selected ? selectedListingRef : null}><MapListingCard business={business} selected={selected} onSelect={() => setSelectedMapBusinessId(business.id)} /></div>;
+                  return <div key={business.id} ref={selected ? selectedListingRef : null}><MapListingCard date={date} business={business} selected={selected} onSelect={() => setSelectedMapBusinessId(business.id)} /></div>;
                 })}
               </div>
               <div className="order-first h-[50svh] min-h-[320px] border-b border-gray-200 lg:order-2 lg:h-[62vh] lg:min-h-[420px] lg:border-b-0">{mapIdle ? <DiscoverMap businesses={mapPins} apiKey={mapApiKey} selectedBusinessId={selectedMapBusinessId} onSelectBusiness={setSelectedMapBusinessId} /> : <div aria-hidden="true" className="h-full w-full animate-pulse bg-gray-100" />}</div>
@@ -555,7 +573,7 @@ export default function DiscoverPage() {
         ) : filteredBusinesses.length ? (
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {filteredBusinesses.map((business, index) => (
-              <Link href={businessPath(business)} key={business.id} className="group overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+              <Link href={listingHref(business, date)} key={business.id} className="group overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
                 <div className="relative aspect-[16/10] bg-gray-100">
                   {business.profileImage ? <Image src={business.profileImage} alt={providerName(t, business.name)} fill sizes="(max-width: 768px) 100vw, 288px" className="object-cover transition duration-500 group-hover:scale-105" unoptimized={!optimizableImageSrc(business.profileImage)} loading={index === 0 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : "auto"} /> : <Image src="/hero.jpg" alt="" fill sizes="(max-width: 768px) 100vw, 288px" className="object-cover" />}
                   {business.verified ? <span className="absolute left-4 top-4 flex items-center gap-1 rounded bg-white/95 px-3 py-1.5 text-xs font-bold text-gray-900 shadow"><BadgeCheck size={14} className="text-accent-ink" /> {t("listing.verifiedProvider")}</span> : null}

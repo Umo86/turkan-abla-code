@@ -311,8 +311,8 @@ test("'Find Turkish-speaking beauty professionals anywhere' / 'professionals any
   // professionals themselves booking appointments.
   const businessTr = /Türkçe konuşan uzmanlar dünyanın her yerinden çevrimiçi randevu kabul edebilir/i;
   // Home: the eyebrow (customers) and the business strip.
-  assert.match(homeMessages.en["home.hero.eyebrow"], customerEn);
-  assert.match(homeMessages.tr["home.hero.eyebrow"], customerTr);
+  assert.match(homeMessages.en["home.hero.subtitle"], /Turkish-speaking beauty professionals near you/);
+  assert.match(homeMessages.tr["home.hero.subtitle"], /Türkçe konuşan güzellik uzmanlarından/);
   assert.match(homeMessages.en["home.business.body"], businessEn);
   assert.match(homeMessages.tr["home.business.body"], businessTr);
   // /business hero eyebrow and meta description.

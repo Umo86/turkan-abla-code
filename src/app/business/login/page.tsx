@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import { createClient } from "@/utils/supabase/client";
 import { acceptStaffInviteWithCode, requestLoginCode } from "@/lib/auth";
 import { useEmailCodeLogin } from "@/hooks/useEmailCodeLogin";
@@ -56,7 +55,8 @@ export default function BusinessAuth() {
     const user = await getSupabaseUser();
     if (!user) return;
     const supabase = createClient();
-    const { data: profile } = await supabase.from("profiles").select("role, onboarding_completed").eq("id", user.id).maybeSingle();
+    const { data: profile, error: profileError } = await supabase.from("profiles").select("role, onboarding_completed").eq("id", user.id).maybeSingle();
+    if (profileError) throw profileError;
     // No account row yet (sign-up stopped half-way) or sign-up not finished:
     // the wizard resumes at the right step.
     if (!profile) { router.replace("/business/start"); return; }
@@ -74,7 +74,7 @@ export default function BusinessAuth() {
     const invite = params.get("inviteId");
     if (!invite) {
       // Already signed in: carry on where the account is.
-      void getSupabaseUser().then((user) => (user ? routeSignedInUser() : undefined)).catch(() => undefined);
+      void getSupabaseUser().then((user) => (user ? routeSignedInUser() : undefined)).catch(() => setError(t("state.error")));
       return;
     }
     setInviteId(invite);
@@ -182,9 +182,9 @@ export default function BusinessAuth() {
             <>
               <div>
                 <label htmlFor="business-login-email" className="label">{t("field.email")}</label>
-                <input id="business-login-email" type="email" inputMode="email" autoComplete="email" value={login.email} onChange={(event) => login.setEmail(event.target.value)} required className="control" />
+                <input id="business-login-email" disabled={!login.ready || login.loading} type="email" inputMode="email" autoComplete="email" value={login.email} onChange={(event) => login.setEmail(event.target.value)} required className="control" />
               </div>
-              <button disabled={login.loading} className="primary">{login.loading ? t("action.sending") : t("login.code.sendButton")}</button>
+              <button disabled={!login.ready || login.loading} className="primary">{login.loading ? t("action.sending") : t("login.code.sendButton")}</button>
               {authMode === "login" && <p className="text-center text-sm text-gray-700">{t("login.newHere")} <Link href="/business/start" className="font-bold underline">{t("login.listBusiness")}</Link></p>}
             </>
           ) : (
@@ -246,19 +246,9 @@ export default function BusinessAuth() {
 }
 
 function AuthShell({ children }: { children: React.ReactNode }) {
-  const t = useT(messages);
   return (
-    <main className="flex flex-col bg-white lg:min-h-[calc(100vh-72px)] lg:flex-row">
-      <div className="relative z-10 flex w-full items-center justify-center bg-white px-6 py-10 sm:p-8 md:p-12 lg:flex-1"><div className="w-full max-w-md">{children}</div></div>
-      {/* On a phone the photo is a short banner below the form, never above it;
-          it never grows past its own 896px width. */}
-      <div data-on-dark className="relative min-h-[24vh] w-full bg-black sm:min-h-[45vh] lg:order-last lg:min-h-0 lg:w-1/2 lg:max-w-[896px]">
-        <Image src="/business_auth_model.jpg" alt={t("hero.imageAlt")} fill sizes="(max-width: 1024px) 100vw, 50vw" loading="eager" className="object-cover" />
-        <div className="absolute inset-0 flex flex-col justify-end bg-[linear-gradient(to_bottom,transparent_40%,rgba(0,0,0,.7))] p-6 text-white sm:p-8 md:p-12 xl:p-16">
-          <h2 className="font-playfair text-2xl sm:text-4xl">{t("hero.title")}</h2>
-          <p className="mt-3 hidden max-w-md text-lg leading-relaxed text-white/85 sm:block">{t("hero.body")}</p>
-        </div>
-      </div>
+    <main className="studio-auth">
+      <div className="studio-panel">{children}</div>
     </main>
   );
 }

@@ -28,10 +28,9 @@ export default function BrandMark({ className = "" }: { className?: string }) {
       height={28}
       aria-hidden="true"
       focusable="false"
-      className={`block h-7 w-7 shrink-0 ${className}`}
+      className={`ta-monogram block h-7 w-7 shrink-0 ${className}`}
     >
-      {/* rx 6 = Tailwind rounded-md, the tile's corner. */}
-      <rect width="28" height="28" rx="6" fill="#000000" />
+      <circle cx="14" cy="14" r="13.25" fill="#080808" stroke="#E4C383" />
       <path className="brand-mark-1x" fill="#F2BE71" d={BRAND_MARK_PATHS[28]} />
       <path className="brand-mark-2x" fill="#F2BE71" transform="scale(0.5)" d={BRAND_MARK_PATHS[56]} />
       <path className="brand-mark-3x" fill="#F2BE71" transform="scale(0.333333)" d={BRAND_MARK_PATHS[84]} />

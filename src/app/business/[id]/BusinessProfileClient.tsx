@@ -836,7 +836,7 @@ export default function BusinessProfile({ id, initialPayload = null }: { id: str
                         </div>
                         <button 
                           type="button"
-                          onClick={() => (preview ? document.getElementById("preview-notice")?.scrollIntoView({ behavior: "smooth", block: "center" }) : setSelectedBooking({ staff: provider.staff, service: provider.serviceDetails }))}
+                          onClick={() => (preview ? document.getElementById("preview-notice")?.scrollIntoView({ behavior: "smooth", block: "center" }) : setSelectedBooking({ staff: provider.staff, service: provider.serviceDetails, initialDate: new URLSearchParams(window.location.search).get("date") || undefined }))}
                           className="btn-rose w-full sm:w-auto"
                         >
                           {t("profile.bookNow")}

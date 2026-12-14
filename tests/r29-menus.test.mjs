@@ -256,16 +256,15 @@ test("navbar: help for both audiences, role-correct dashboard link, landmark and
   assert.equal((navbar.match(/\{!hideDashboardLink && dashboardHref && \(/g) || []).length, 2, "desktop and drawer wait for the role");
 });
 
-test("navbar r43: sticky on every page, transparent only over the home photo, EN · TR as words, right-hand side fits from 1024 px", () => {
+test("navbar r43: sticky on every page, dark on every page, EN · TR as words, right-hand side fits from 1024 px", () => {
   // r30 measured the business site's right-hand buttons running off the edge
   // at 1024-1110 px; r43 keeps the tighter gaps below xl and turns the
   // language control into two short words (no flags), Sign in into a text link.
   const navbar = read("src/components/Navbar.tsx");
   const switcher = read("src/components/LanguageSwitcher.tsx");
-  assert.match(navbar, /isHome \? "fixed top-0 inset-x-0" : "sticky top-0"/);
+  assert.match(navbar, /sticky top-0 bg-black text-white/);
   assert.match(navbar, /h-\[60px\] lg:h-\[72px\]/);
-  assert.match(navbar, /const overPhoto = isHome && !scrolled && !isOpen;/, "drawer open = dark text on white");
-  assert.match(navbar, /window\.scrollY > 80/);
+  assert.match(navbar, /top-\[60px\].*bg-white text-ink/);
   assert.doesNotMatch(switcher, /<svg|Flag/, "no flags");
   assert.match(switcher, /\{ locale: "en", code: "EN" \}/);
   assert.match(navbar, /hidden lg:flex gap-3 xl:gap-4 items-center justify-end shrink-0/);
@@ -415,7 +414,7 @@ test("r30 check: 320px navbar - logo and language switcher do not touch", () => 
   // switcher started at 172.5px (0px apart; the menu button sat in the right
   // padding). Below 360px: 12px side padding and an 18px wordmark - 9px apart.
   const navbar = read("src/components/Navbar.tsx");
-  assert.match(navbar, /className=\{`w-full z-50 px-3 min-\[360px\]:px-4 md:px-8 /);
+  assert.match(navbar, /className="w-full z-50 px-3 min-\[360px\]:px-4 md:px-8 /);
   assert.match(navbar, /<div className=\{`text-lg min-\[360px\]:text-xl sm:text-2xl font-bold font-playfair/);
 });
 

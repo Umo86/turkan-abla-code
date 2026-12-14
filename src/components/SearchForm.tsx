@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Search } from "lucide-react";
+import { CalendarDays, ChevronDown, MapPin, Scissors, Search } from "lucide-react";
 import { serviceCategories } from "@/lib/constants";
 import { trackSearchStarted } from "@/lib/analytics";
 import { useLocale, useT } from "@/context/LocaleContext";
@@ -11,7 +11,7 @@ import { categoryLabelKey, homeMessages } from "@/lib/i18n/messages/home";
 
 const searchCategories = serviceCategories.filter((category) => category !== "Other");
 
-// Homepage search is service + city only; the area filter lives on /discover.
+// Service and city filter listings. The preferred date opens the salon calendar.
 // Cities come ONLY from /api/locations: cities with at least one published
 // listing (src/lib/publicCities.ts). No baseline list - with no listings the
 // box offers "All cities" alone.
@@ -23,9 +23,15 @@ export default function SearchForm() {
   const { locale } = useLocale();
   const [category, setCategory] = useState("");
   const [city, setCity] = useState("");
+  const [date, setDate] = useState("");
+  const [days, setDays] = useState<string[]>([]);
   const [cities, setCities] = useState<CityOption[]>([]);
 
   useEffect(() => {
+    // Use the visitor's calendar date, including across DST and month changes.
+    const now = new Date();
+    setDays(Array.from({ length: 30 }, (_, offset) =>
+      new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + offset)).toISOString().slice(0, 10)));
     let cancelled = false;
     fetch("/api/locations")
       .then((response) => (response.ok ? response.json() : null))
@@ -49,23 +55,23 @@ export default function SearchForm() {
     const params = new URLSearchParams();
     if (category) params.set("category", category);
     if (city) params.set("city", city);
+    if (date) params.set("date", date);
     trackSearchStarted({ category: category || "all", hasLocation: Boolean(city) });
     router.push(`/discover${params.size ? `?${params.toString()}` : ""}`);
   };
 
-  // r43: visible labels above each field, a drawn chevron, 48px fields and a
-  // black Search button. Stacked on phones, one row from 640px.
-  const field = "relative";
+  const field = "studio-field";
   const select = "h-12 w-full cursor-pointer appearance-none rounded border border-gray-400 bg-white pl-3.5 pr-10 text-base text-ink outline-none transition focus:border-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
   const label = "mb-1.5 block text-sm font-medium text-gray-700";
   return (
     <form
       onSubmit={handleSearch}
-      className="w-full rounded bg-white p-4 text-left text-ink sm:p-5"
+      className="studio-search text-left text-ink"
       aria-label={t("search.formAria")}
     >
       <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <div className={field}>
+          <Scissors aria-hidden="true" />
           <label htmlFor="home-search-service" className={label}>{t("search.service")}</label>
           <div className="relative">
             <select id="home-search-service" className={select} value={category} onChange={(event) => setCategory(event.target.value)}>
@@ -77,6 +83,7 @@ export default function SearchForm() {
         </div>
 
         <div className={field}>
+          <MapPin aria-hidden="true" />
           <label htmlFor="home-search-city" className={label}>{t("search.city")}</label>
           <div className="relative">
             <select id="home-search-city" value={city} onChange={(event) => setCity(event.target.value)} className={select}>
@@ -87,6 +94,17 @@ export default function SearchForm() {
           </div>
         </div>
 
+        <div className={field}>
+          <CalendarDays aria-hidden="true" />
+          <label htmlFor="home-search-date" className={label}>{t("search.date")}</label>
+          <div className="relative">
+            <select id="home-search-date" value={date} onChange={event => setDate(event.target.value)} className={select}>
+              <option value="">{t("search.anyDate")}</option>
+              {days.map(day => <option key={day} value={day}>{new Date(day + "T12:00:00").toLocaleDateString(locale === "tr" ? "tr-TR" : "en-GB", { day: "numeric", month: "short" })}</option>)}
+            </select>
+            <ChevronDown size={16} aria-hidden="true" />
+          </div>
+        </div>
         <button type="submit" className="btn-rose h-12 w-full sm:w-auto sm:px-7">
           <Search size={18} aria-hidden="true" />
           <span>{t("search.submit")}</span>

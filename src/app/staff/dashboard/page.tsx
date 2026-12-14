@@ -134,7 +134,7 @@ export default function StaffDashboard() {
   const businessHours = staffCalendarHours(salonHours, staffData.hours as DayHours[], staffData.hoursMode === "custom" ? "custom" : "business") ?? undefined;
 
   return (
-    <div className="min-h-screen md:h-screen bg-gray-50 flex flex-col md:flex-row md:overflow-hidden">
+    <div className="studio-dashboard min-h-screen md:h-screen bg-gray-50 flex flex-col md:flex-row md:overflow-hidden">
       {/* Phone: slim header + sticky scrollable tab bar */}
       <div data-on-dark className="flex items-center justify-between gap-3 bg-black px-4 py-3 text-white md:hidden" data-dashboard-header="staff">
         {/* r28: one line each at 320px in either language, never stacked. */}
