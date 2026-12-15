@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import DeleteConfirmationModal from "@/components/DeleteConfirmationModal";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import AdminModal from "./AdminModal";
@@ -41,10 +41,10 @@ interface EditForm {
   force: boolean;
 }
 
-export default function BookingsTab({ idToken }: { idToken: string }) {
+export default function BookingsTab({ idToken, scope = "" }: { idToken: string; scope?: string }) {
   const t = useT(messages);
   const { locale } = useLocale();
-  const [businessId, setBusinessId] = useState("");
+  const [businessId, setBusinessId] = useState(scope);
   const [bookings, setBookings] = useState<AdminBooking[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -58,7 +58,7 @@ export default function BookingsTab({ idToken }: { idToken: string }) {
   // silently did nothing) and which shows English browser chrome.
   const [pendingConfirm, setPendingConfirm] = useState<{ kind: "status"; id: string; status: string } | { kind: "refund"; booking: AdminBooking } | null>(null);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -74,7 +74,8 @@ export default function BookingsTab({ idToken }: { idToken: string }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [idToken, businessId, t]);
+  useEffect(() => { if (scope) void load(); }, [scope, load]);
 
   const statusLabel = (status: string) => t(STATUSES.find((s) => s.value === status)?.labelKey ?? "status.cancelled");
 
@@ -101,7 +102,21 @@ export default function BookingsTab({ idToken }: { idToken: string }) {
     }
   };
 
+  const [staffList, setStaffList] = useState<{id:string;display_name:string}[]>([]);
+  useEffect(()=>{
+    if(!editing)return;
+    const controller=new AbortController();
+    async function loadTeam(id:string) {
+      const response=await fetch("/api/admin/diary?businessId="+encodeURIComponent(id),{headers:await adminHeaders(idToken),signal:controller.signal});
+      if(!response.ok)throw new Error();
+      const data=await response.json();
+      if(!controller.signal.aborted)setStaffList(data.team);
+    }
+    loadTeam(editing.businessId).catch(()=>{if(!controller.signal.aborted)setEditError(locale==="tr"?"Ekip yüklenemedi.":"Could not load team members.")});
+    return ()=>controller.abort();
+  },[editing,idToken,locale]);
   const openEdit = (booking: AdminBooking) => {
+    setStaffList([]);
     setEditing(booking);
     setEditForm({
       dateStr: booking.dateStr || (booking.start ? new Date(booking.start).toISOString().slice(0, 10) : ""),
@@ -132,7 +147,7 @@ export default function BookingsTab({ idToken }: { idToken: string }) {
             dateStr: editForm.dateStr,
             time: editForm.time,
             staffId: editForm.staffId,
-            staffName: editForm.staffName,
+
             priceMinor: Math.round(Number(editForm.price) * 100),
             status: editForm.status,
             customerName: editForm.customerName,
@@ -214,7 +229,7 @@ export default function BookingsTab({ idToken }: { idToken: string }) {
       {notice && <div className="mb-4 p-4 bg-green-50 border border-green-200 text-green-700 rounded-xl text-sm">{notice}</div>}
 
       <div className="flex flex-wrap gap-3 mb-4">
-        <input
+        <input hidden={!!scope}
           value={businessId}
           onChange={(e) => setBusinessId(e.target.value)}
           placeholder={t("bookings.businessIdPlaceholder")}
@@ -305,12 +320,17 @@ export default function BookingsTab({ idToken }: { idToken: string }) {
           <>
             {editError && <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{editError}</div>}
             <div className="space-y-3">
-              <div className="flex gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <input value={editForm.dateStr} onChange={(e) => setEditForm({ ...editForm, dateStr: e.target.value })} type="date" className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm" />
                 <input value={editForm.time} onChange={(e) => setEditForm({ ...editForm, time: e.target.value })} type="time" className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm" />
               </div>
-              <input value={editForm.staffId} onChange={(e) => setEditForm({ ...editForm, staffId: e.target.value })} placeholder={t("bookings.edit.staffId")} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
-              <input value={editForm.staffName} onChange={(e) => setEditForm({ ...editForm, staffName: e.target.value })} placeholder={t("bookings.edit.staffName")} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+              <label className="block text-sm">{locale==="tr"?"Ekip üyesi":"Team member"}
+                <select value={editForm.staffId} onChange={e=>setEditForm({...editForm,staffId:e.target.value})} className="w-full rounded-lg border p-2">
+                  <option value={editing?.businessId}>{locale==="tr"?"İşletme sahibi":"Owner"}</option>
+                  {editing?.staffId!==editing?.businessId && !staffList.some(member=>member.id===editing?.staffId) && <option value={editing?.staffId}>{editing?.staffName}</option>}
+                  {staffList.map(member=><option value={member.id} key={member.id}>{member.display_name}</option>)}
+                </select>
+              </label>
               <div className="flex gap-3">
                 <input value={editForm.price} onChange={(e) => setEditForm({ ...editForm, price: e.target.value })} placeholder={t("bookings.edit.price")} type="number" className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm" />
                 <select value={editForm.status} onChange={(e) => setEditForm({ ...editForm, status: e.target.value })} className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm">

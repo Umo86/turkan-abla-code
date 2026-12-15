@@ -407,6 +407,9 @@ const en = {
   // ---- /api/products
   "products.businessRequired": "Something went wrong. Please reload the page and try again.",
   "products.paidPlanRequired": "The online shop is available on the paid plans.",
+  "products.invalid": "Check the price, sale price and stock. Stock must be a whole number covering all reserved units.",
+  "products.conflict": "This product changed. Refresh the page before editing it again.",
+  "products.duplicate": "This product code is already in use. Choose another code.",
   "products.fieldsRequired": "A name, a SKU and a price above zero are required.",
   "products.notFound": "The product could not be found.",
   "products.loadFailed": "Products could not be loaded.",
@@ -915,6 +918,9 @@ const tr: TrOf<typeof en> = {
   // ---- /api/products
   "products.businessRequired": "Bir sorun oluştu. Lütfen sayfayı yenileyip tekrar deneyin.",
   "products.paidPlanRequired": "Çevrimiçi mağaza ücretli planlarda sunulur.",
+  "products.invalid": "Fiyatı, indirimli fiyatı ve stok miktarını kontrol edin. Stok, ayrılan adetleri kapsayan bir tam sayı olmalıdır.",
+  "products.conflict": "Ürün değişti. Düzenlemeden önce sayfayı yenileyin.",
+  "products.duplicate": "Bu stok kodu zaten kullanılıyor. Başka bir kod seçin.",
   "products.fieldsRequired": "Ürün adı, stok kodu (SKU) ve sıfırdan büyük bir fiyat zorunludur.",
   "products.notFound": "Ürün bulunamadı.",
   "products.loadFailed": "Ürünler yüklenemedi.",

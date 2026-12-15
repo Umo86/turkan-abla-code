@@ -1,3 +1,4 @@
+import { theme, type Seller } from "./theme";
 import {
   Body,
   Button,
@@ -35,6 +36,7 @@ import { BrandHeader } from "./BrandHeader";
  */
 
 export interface QuietDealsDigestItem {
+  seller?: Seller;
   businessName: string;
   city: string;
   url: string;
@@ -166,49 +168,7 @@ export default QuietDealsDigestEmail;
 
 /* ───────────────────────── styles ───────────────────────── */
 
-const main: React.CSSProperties = {
-  backgroundColor: CREAM,
-  fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-  margin: 0,
-  padding: "24px 0",
-};
-
-const container: React.CSSProperties = {
-  margin: "0 auto",
-  maxWidth: "600px",
-  width: "100%",
-  backgroundColor: "#ffffff",
-  border: `1px solid #e5e5e5`,
-  borderRadius: "12px",
-  overflow: "hidden" as const,
-};
-
-const banner: React.CSSProperties = {
-  backgroundColor: ROSE,
-  padding: "36px 32px 28px",
-  textAlign: "center" as const,
-};
-
-const eyebrow: React.CSSProperties = {
-  fontSize: "11px",
-  letterSpacing: "3px",
-  color: GOLD,
-  margin: "0 0 12px",
-};
-
-const heading: React.CSSProperties = {
-  fontSize: "28px",
-  lineHeight: "1.25",
-  fontWeight: 700,
-  color: "#ffffff",
-  fontFamily: '"Playfair Display", Georgia, "Times New Roman", serif',
-  margin: 0,
-  whiteSpace: "pre-line" as const,
-};
-
 const goldBar: React.CSSProperties = { backgroundColor: GOLD, height: "4px", width: "100%" };
-
-const bodySection: React.CSSProperties = { padding: "28px 32px 12px" };
 
 const greeting: React.CSSProperties = { fontSize: "18px", fontWeight: 600, color: INK, margin: "0 0 8px" };
 
@@ -250,17 +210,6 @@ const ruleLine: React.CSSProperties = { fontSize: "14px", color: INK, margin: "0
 
 const servicesLine: React.CSSProperties = { fontSize: "13px", color: "#737373", margin: "6px 0 0" };
 
-const ctaButton: React.CSSProperties = {
-  backgroundColor: ROSE,
-  borderRadius: "8px",
-  color: "#ffffff",
-  fontSize: "14px",
-  fontWeight: 600,
-  textDecoration: "none",
-  display: "inline-block" as const,
-  padding: "10px 20px",
-};
-
 const goldLink: React.CSSProperties = { color: ROSE, fontSize: "14px", fontWeight: 600, textDecoration: "underline" };
 
 const footerRule: React.CSSProperties = { borderColor: "#e5e5e5", margin: "8px 0 20px" };
@@ -274,3 +223,5 @@ const footerText: React.CSSProperties = { fontSize: "12px", lineHeight: "18px", 
 const footerLinks: React.CSSProperties = { fontSize: "12px", color: "#737373", margin: 0 };
 
 const footerLink: React.CSSProperties = { color: ROSE, textDecoration: "underline" };
+
+const { main, container, titleBanner: banner, eyebrow, heroHeading: heading, bodySection, ctaButton } = theme;

@@ -525,7 +525,7 @@ test("M1/M2/M11: one canonical phone form outside sign-up; trimmed names; manual
 // ---------------------------------------------------------------------------
 test("M3: cancellation policy, deposits, languages, accessibility, qualifications and published email are shown", () => {
   const api = read("src/app/api/businesses/route.ts");
-  assert.match(api, /policies: \{\n\s+cancellation:/);
+  assert.match(api, /policies: \{\r?\n\s+cancellation:/);
   assert.match(api, /qualificationsSummary: String\(extra\.qualificationsSummary/);
   assert.match(api, /email: extra\.publishEmail === true \?/, "email only when the owner ticked show publicly");
   const page = read("src/app/business/[id]/BusinessProfileClient.tsx");

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import DeleteConfirmationModal from "@/components/DeleteConfirmationModal";
 import AdminModal from "./AdminModal";
 import { useT } from "@/context/LocaleContext";
@@ -37,9 +37,9 @@ interface DiscountForm {
 
 const emptyForm: DiscountForm = { businessId: "", code: "", type: "percentage", value: "", minimumSpend: "", expiresAt: "", maximumUses: "", perCustomerLimit: "" };
 
-export default function DiscountsTab({ idToken }: { idToken: string }) {
+export default function DiscountsTab({ idToken, scope = "" }: { idToken: string; scope?: string }) {
   const t = useT(messages);
-  const [businessId, setBusinessId] = useState("");
+  const [businessId, setBusinessId] = useState(scope);
   const [promotions, setPromotions] = useState<AdminPromotion[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -50,7 +50,7 @@ export default function DiscountsTab({ idToken }: { idToken: string }) {
   const [form, setForm] = useState<DiscountForm>(emptyForm);
   const [formError, setFormError] = useState("");
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -65,7 +65,8 @@ export default function DiscountsTab({ idToken }: { idToken: string }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [idToken, businessId, t]);
+  useEffect(() => { if (scope) void load(); }, [scope, load]);
 
   const updateStatus = async (promotion: AdminPromotion, status: string) => {
     setError("");
@@ -170,7 +171,7 @@ export default function DiscountsTab({ idToken }: { idToken: string }) {
       {error && <div className="mb-4 p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm">{error}</div>}
 
       <div className="flex flex-wrap gap-3 mb-4">
-        <input
+        <input hidden={!!scope}
           value={businessId}
           onChange={(e) => setBusinessId(e.target.value)}
           placeholder={t("discounts.filterPlaceholder")}
@@ -231,7 +232,7 @@ export default function DiscountsTab({ idToken }: { idToken: string }) {
       <AdminModal isOpen={modalOpen} title={editing ? t("discounts.form.editTitle") : t("discounts.form.newTitle")} onClose={() => setModalOpen(false)}>
         {formError && <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{formError}</div>}
         <div className="space-y-3">
-          <input disabled={!!editing} value={form.businessId} onChange={(e) => setForm({ ...form, businessId: e.target.value })} placeholder={t("field.businessId")} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm disabled:bg-gray-100" />
+          <input hidden={!!scope} disabled={!!editing || !!scope} value={form.businessId} onChange={(e) => setForm({ ...form, businessId: e.target.value })} placeholder={t("field.businessId")} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm disabled:bg-gray-100" />
           <input value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder={t("discounts.form.code")} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
           <div className="flex gap-3">
             <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as "percentage" | "fixed" })} className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm">

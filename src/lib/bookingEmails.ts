@@ -169,7 +169,7 @@ export async function sendBookingConfirmationEmail(
   const businessName = booking.businessName || "Turkan Abla";
   const serviceName = booking.serviceName || t("value.appointment");
 
-  await getResend().emails.send({
+  const accepted = await getResend().emails.send({
     from: `Turkan Abla <${getEmailFrom()}>`,
     to: [booking.customerEmail],
     subject: t("subject.confirmation", { service: serviceName, business: businessName }),
@@ -191,7 +191,8 @@ export async function sendBookingConfirmationEmail(
         ? `${APP_URL}/reschedule?bookingId=${encodeURIComponent(booking.bookingId)}`
         : `${APP_URL}/customer/dashboard?tab=bookings`,
     }),
-  });
+  },booking.bookingId ? {idempotencyKey:"confirmation-"+booking.bookingId}:undefined);
+  if(accepted.error||!accepted.data?.id)throw new Error("Confirmation not accepted");
   return { sent: true };
 }
 
@@ -397,7 +398,7 @@ export async function sendBusinessBookingNotification(
       previewText: created
         ? t("businessBooking.previewCreated", { customer: customerLabel, service: serviceName })
         : t("businessBooking.previewCancelled", { customer: customerLabel, service: serviceName }),
-      heroImage: "vogue_booking_reminder.jpg",
+      heroImage: "vogue_business_welcome.jpg",
       heroAlt: created ? t("businessBooking.heroAltCreated") : t("businessBooking.heroAltCancelled"),
       eyebrow: created ? t("businessBooking.eyebrowCreated") : t("businessBooking.eyebrowCancelled"),
       heading: created ? t("businessBooking.headingCreated") : t("businessBooking.headingCancelled"),
@@ -416,7 +417,7 @@ export async function sendBusinessBookingNotification(
       outro: t("businessBooking.outro"),
       businessName,
     }),
-  }));
+  }, created && booking.bookingId ? {idempotencyKey:"business-created-"+booking.bookingId}:undefined));
   return { sent };
 }
 

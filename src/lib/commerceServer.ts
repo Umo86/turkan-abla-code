@@ -1,3 +1,4 @@
+import { recordFailure } from "@/lib/notificationFailures";
 import "server-only";
 
 import { isDeepStrictEqual } from "node:util";
@@ -42,6 +43,8 @@ export interface CheckoutInput {
   benefit?: CheckoutBenefit;
 }
 
+import { basketQuantities } from "./shopValidation";
+
 export interface TrustedCheckout {
   input: CheckoutInput;
   quote: CheckoutQuote;
@@ -77,8 +80,7 @@ export async function buildTrustedCheckout(customerId: string, raw: CheckoutInpu
   const plan = await resolveBusinessPlan(businessId);
   if (!canUseStore(plan)) throw new Error("This shop is not currently available for checkout.");
 
-  const itemMap = new Map<string, number>();
-  for (const item of raw.items) itemMap.set(String(item.productId), (itemMap.get(String(item.productId)) || 0) + Number(item.quantity));
+  const itemMap = basketQuantities(raw.items);
   const productIds = [...itemMap.keys()];
   if (!productIds.every(isUuid)) throw new Error("A product in your basket no longer exists.");
   const { data: productRows, error: productsError } = await admin
@@ -282,6 +284,10 @@ export async function fulfillOrder(orderId: string, stripePaymentIntentId: strin
     await emailOrderGiftCards(orderId, fulfilled.issuedGiftCardCodes).catch((emailError) =>
       console.error("[gift-card] order email failed:", orderId, emailError instanceof Error ? emailError.message : emailError)
     );
+  }
+  if (order.paymentStatus !== "paid" || Date.now() - order.createdAt < 86_400_000) {
+    await import("./shopReceipt").then(({ emailShopReceipt }) => emailShopReceipt(fulfilled))
+      .catch(() => recordFailure(fulfilled.businessId,orderId,"receipt"));
   }
   return fulfilled;
 }

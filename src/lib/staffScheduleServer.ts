@@ -33,12 +33,13 @@ export async function fetchStaffTimeOff(
   // Scoped to the business as well as the staff member: without the
   // business_id filter, a row another business wrote against this stylist
   // (see migration 0028) would block their real diary.
-  const { data } = await admin
+  const { data, error } = await admin
     .from("staff_time_off")
     .select("start_date, end_date")
     .eq("business_id", businessId)
     .eq("staff_id", staffId)
     .lte("start_date", dateStr)
     .gte("end_date", dateStr);
+  if (error) throw new Error("Unable to check staff availability.");
   return (data ?? []).map((row) => ({ startDate: String(row.start_date), endDate: String(row.end_date) }));
 }

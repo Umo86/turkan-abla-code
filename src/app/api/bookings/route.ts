@@ -184,11 +184,17 @@ export async function POST(request: Request) {
       if (!businessId || !staffId || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr) || !/^\d{2}:\d{2}$/.test(time)) {
         return NextResponse.json({ error: t("bookings.invalidDetails") }, { status: 400 });
       }
-      // Two ways in, and only two: the customer booking for themselves, or the
-      // business OWNER (role business, uid = business id) writing into their
-      // own diary. Anyone else - including a customer naming some business id -
-      // is refused.
-      const ownerPath = user.role === "business" && businessId === user.uid && requestedCustomerId !== user.uid;
+      // Admin diary entries are walk-ins. Never attach the admin's own profile or contact details.
+      const adminEntry = body.adminEntry === true;
+      if (adminEntry) {
+        const { requireAdmin } = await import("@/lib/adminApi");
+        await requireAdmin(request);
+        if (requestedCustomerId || typeof data.customerName !== "string" || !data.customerName.trim() ||
+            !data.serviceId || data.promotionCode || data.customerEmail || data.customerPhone) {
+          return NextResponse.json({error:t("bookings.invalidDetails")}, {status:400});
+        }
+      }
+      const ownerPath = adminEntry || (user.role === "business" && businessId === user.uid && requestedCustomerId !== user.uid);
       if (!ownerPath && requestedCustomerId !== user.uid) {
         return NextResponse.json({ error: t("bookings.cannotCreate") }, { status: 403 });
       }
@@ -371,7 +377,7 @@ export async function POST(request: Request) {
         }
       }
 
-      const customerId = user.role === "customer" ? user.uid : attachedCustomerId;
+      const customerId = !adminEntry && user.role === "customer" ? user.uid : attachedCustomerId;
       let priceMinor = Math.round(Number(service.price_minor) * (1 - offPeakDiscountPercent / 100));
       const bookingId = randomUUID();
 
@@ -436,10 +442,10 @@ export async function POST(request: Request) {
         business_name: String(businessForStaff?.business_name || "").slice(0, 120),
         customer_id: customerId,
         customer_name: String(data.customerName || user.profile.display_name || "").slice(0, 120),
-        customer_email: user.role === "customer" ? user.email : String(data.customerEmail || "").slice(0, 160),
+        customer_email: !adminEntry && user.role === "customer" ? user.email : String(data.customerEmail || "").slice(0, 160),
         // A typed-in number is stored in the same canonical form as sign-up
         // (QA M1), read in the business's own country; unparseable stays as typed.
-        customer_phone: user.role === "customer"
+        customer_phone: !adminEntry && user.role === "customer"
           ? String(user.phone || user.profile.phone_number || "")
           : contactPhone(data.customerPhone, (businessForStaff?.matching_profile as Record<string, unknown> | null)?.country),
         staff_id: staffId,
@@ -515,6 +521,11 @@ export async function POST(request: Request) {
       // CRM record, confirmation email + SMS and the salon's notification.
       // Shared with accepted job bids (src/app/api/jobs/route.ts), so both
       // paths gate and meter the confirmation text identically.
+      if (adminEntry) {
+        const { writeAdminAudit } = await import("@/lib/adminApi");
+        await writeAdminAudit({adminUid:user.uid,adminEmail:user.email,action:"bookings.create",
+          targetPath:"bookings/"+bookingId,diff:{businessId,staffId,serviceId,dateStr,time}});
+      }
       await notifyNewBooking(admin, created as Record<string, unknown>);
 
       return NextResponse.json({ booking: created });

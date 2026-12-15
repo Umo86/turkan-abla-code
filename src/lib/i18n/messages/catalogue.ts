@@ -93,7 +93,7 @@ const en = {
   "store.products.intro": "Stock is reserved during checkout and deducted when an order is paid.",
   "store.products.add": "Add product",
   "store.col.product": "Product",
-  "store.col.sku": "SKU",
+  "store.col.sku": "Product code (SKU)",
   "store.col.price": "Price",
   "store.col.inStock": "In stock",
   "store.col.status": "Status",
@@ -130,7 +130,8 @@ const en = {
   "store.product.save": "Save product",
   "store.error.name": "Enter a product name.",
   "store.error.sku": "Enter a SKU (your stock code for this product).",
-  "store.error.price": "Enter a price above zero.",
+  "store.error.stock": "Enter a whole number from 0 to 1,000,000. Include any units reserved for pending orders.",
+  "store.error.price": "Enter a price between 0.01 and 1,000,000 with up to two decimal places.",
   "store.error.offerPrice": "The offer price must be above zero and below the normal price.",
   "store.error.saveFailed": "We couldn’t save the product. Please try again.",
 
@@ -683,7 +684,8 @@ const tr: TrOf<typeof en> = {
   "store.product.save": "Ürünü kaydet",
   "store.error.name": "Bir ürün adı girin.",
   "store.error.sku": "Bir stok kodu (SKU) girin.",
-  "store.error.price": "Sıfırdan büyük bir fiyat girin.",
+  "store.error.stock": "Bekleyen siparişlere ayrılan adetler dahil 0 ile 1.000.000 arasında bir tam sayı girin.",
+  "store.error.price": "0,01 ile 1.000.000 arasında en fazla iki ondalık basamaklı bir fiyat girin.",
   "store.error.offerPrice": "İndirimli fiyat sıfırdan büyük ve normal fiyattan düşük olmalıdır.",
   "store.error.saveFailed": "Ürün kaydedilemedi. Lütfen tekrar deneyin.",
 

@@ -70,6 +70,7 @@ const en = {
   "crm.saveFailed": "Could not update this business.",
   "crm.purchasedTotals": "{email} email · {sms} SMS credits bought",
   "nav.pricing": "Pricing",
+  "nav.content": "Website & policies",
   "nav.audit": "Audit & Ops",
   "nav.instagram": "Instagram",
 
@@ -638,6 +639,7 @@ const tr: TrOf<typeof en> = {
   "crm.saveFailed": "Bu işletme güncellenemedi.",
   "crm.purchasedTotals": "{email} e-posta · {sms} SMS kredisi alındı",
   "nav.pricing": "Fiyatlar",
+  "nav.content": "Web sitesi ve politikalar",
   "nav.audit": "Denetim ve Operasyon",
   "nav.instagram": "Instagram",
 

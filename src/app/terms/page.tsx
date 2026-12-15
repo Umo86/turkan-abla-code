@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import StaticPage, { Section } from "@/components/StaticPage";
-import { serverT } from "@/utils/serverT";
+import { publishedPage } from "@/lib/siteContent";
 import { getServerLocale } from "@/utils/locale";
-import { marketingMessages } from "@/lib/i18n/messages/marketing";
+
 import { intlLocale, type Locale } from "@/lib/i18n/config";
 import { PLAN_VARS } from "@/lib/pricingCopy";
 
@@ -22,7 +22,7 @@ function publishedOn(locale: Locale, date: Date): string {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await serverT(marketingMessages);
+  const { t } = await publishedPage("terms");
   return {
     title: t("terms.metaTitle"),
     description: t("terms.metaDescription"),
@@ -31,14 +31,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function TermsPage() {
   const locale = await getServerLocale();
-  const t = await serverT(marketingMessages);
+  const { t } = await publishedPage("terms");
 
   return (
     <StaticPage
       toc
       eyebrow={t("terms.eyebrow")}
       title={t("terms.title")}
-      updated={publishedOn(locale, LAST_UPDATED)}
+      updated={publishedOn(locale, (await publishedPage("terms")).date ?? LAST_UPDATED)}
       intro={t("terms.intro")}
     >
       {/*

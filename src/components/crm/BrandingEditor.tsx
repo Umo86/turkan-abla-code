@@ -111,6 +111,7 @@ export default function BrandingEditor({
               <Upload size={16} aria-hidden /> {t("branding.changeLogo")}
               <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => uploadLogo(e.target.files?.[0])} />
             </label>
+            <p className="text-xs text-gray-600">{t("branding.logoGuide")}</p>
             <label className="flex min-h-[44px] items-center gap-3 text-sm">
               <input type="checkbox" checked={b.showLogo} onChange={(e) => setB({ ...b, showLogo: e.target.checked })} className="h-5 w-5 rounded border-gray-300" />
               {t("branding.showLogo")}

@@ -538,7 +538,7 @@ function BusinessDashboardContent() {
         <div className="flex shrink-0 items-center gap-3 px-4 py-4">
           <div className="relative group shrink-0">
             <input type="file" id="logoUpload" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleLogoUpload} />
-            <label htmlFor="logoUpload" className="relative block h-10 w-10 cursor-pointer overflow-hidden rounded-full bg-black" title={t("shell.changeLogo")}>
+            <label htmlFor="logoUpload" className="relative block h-10 w-10 cursor-pointer overflow-hidden rounded-full bg-black" title={t("shell.logoGuide")}>
               {publicProfile?.logo ? (
                 <img src={publicProfile.logo} alt={t("shell.logoAlt")} className="h-full w-full object-cover" />
               ) : (
@@ -546,7 +546,7 @@ function BusinessDashboardContent() {
               )}
               <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 opacity-0 transition group-hover:opacity-100">
                 <Upload size={14} className="text-white" />
-                <span className="sr-only">{t("shell.changeLogo")}</span>
+                <span className="sr-only">{t("shell.changeLogo")} {t("shell.logoGuide")}</span>
               </div>
             </label>
           </div>

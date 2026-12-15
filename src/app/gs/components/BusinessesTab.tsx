@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useT } from "@/context/LocaleContext";
+import BusinessWorkspace from "./BusinessWorkspace";
+import { useLocale, useT } from "@/context/LocaleContext";
 import { mergeMessages } from "@/lib/i18n/t";
 import { commonMessages } from "@/lib/i18n/messages/common";
 import { adminMessages } from "@/lib/i18n/messages/admin";
@@ -71,6 +72,8 @@ interface PlanEditState {
 }
 
 export default function BusinessesTab({ idToken }: { idToken: string }) {
+  const {locale} = useLocale();
+  const [diary,setDiary] = useState<AdminUserRow | null>(null);
   const t = useT(messages);
   const [businesses, setBusinesses] = useState<AdminUserRow[]>([]);
   const [plans, setPlans] = useState<Record<string, PlanListRow>>({});
@@ -258,6 +261,7 @@ export default function BusinessesTab({ idToken }: { idToken: string }) {
     }
   };
 
+  if(diary)return <BusinessWorkspace changed={()=>void load()} key={diary.uid} business={diary} idToken={idToken} back={()=>setDiary(null)}/>;
   return (
     <div>
       <h1 className="text-2xl font-bold text-gray-900 mb-6">{t("businesses.title")}</h1>
@@ -290,7 +294,7 @@ export default function BusinessesTab({ idToken }: { idToken: string }) {
             ) : (
               businesses.map((business) => (
                 <tr key={business.uid} className="border-b border-gray-50">
-                  <td className="p-4">{business.businessName || "-"}</td>
+                  <td className="p-4"><button className="font-semibold underline" onClick={()=>setDiary(business)}>{business.businessName || business.email}</button></td>
                   <td className="p-4">{business.email}</td>
                   <td className="p-4">{business.market ? `${business.market} (${business.country})` : "-"}</td>
                   <td className="p-4">{planLabelFor(business.uid, business.market)}</td>
@@ -306,6 +310,7 @@ export default function BusinessesTab({ idToken }: { idToken: string }) {
                     )}
                   </td>
                   <td className="p-4 whitespace-nowrap space-x-3">
+                    <button className="font-semibold underline" onClick={()=>setDiary(business)}>{locale==="tr"?"İşletmeyi yönet":"Manage business"}</button>
                     <button onClick={() => openPlanEdit(business)} className="text-accent-ink font-semibold">{t("businesses.managePlan")}</button>
                     <button onClick={() => setTrustState(business, "verified")} className="text-green-600 font-semibold">{t("businesses.verify")}</button>
                     <button onClick={() => setTrustState(business, "suspended")} className="text-amber-600 font-semibold">{t("businesses.suspend")}</button>
@@ -323,6 +328,7 @@ export default function BusinessesTab({ idToken }: { idToken: string }) {
           </tbody>
         </table>
       </div>
+
 
       <AdminModal isOpen={!!countryEdit} title={t("businesses.country.title")} onClose={() => setCountryEdit(null)}>
         {countryEdit && (

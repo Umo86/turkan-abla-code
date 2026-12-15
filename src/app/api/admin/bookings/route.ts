@@ -137,20 +137,23 @@ export async function PATCH(request: Request) {
       patch.status = updates.status;
     }
     if (typeof updates.staffId === "string") patch.staff_id = updates.staffId;
-    if (typeof updates.staffName === "string") patch.staff_name = updates.staffName.slice(0, 120);
+    // Staff names come from the selected business membership.
     if (typeof updates.serviceName === "string") patch.service_name = updates.serviceName.slice(0, 160);
     if (typeof updates.customerName === "string") patch.customer_name = updates.customerName.slice(0, 120);
     if (typeof updates.customerEmail === "string") patch.customer_email = updates.customerEmail.slice(0, 160);
     if (typeof updates.customerPhone === "string") patch.customer_phone = updates.customerPhone.slice(0, 24);
     if (typeof updates.priceMinor === "number" && Number.isFinite(updates.priceMinor)) {
+      if (!Number.isSafeInteger(updates.priceMinor) || updates.priceMinor < 0 || updates.priceMinor > 100000000) {
+        return NextResponse.json({ error: "Enter a valid price." }, { status: 400 });
+      }
       patch.price_minor = updates.priceMinor;
       patch.price = Math.round(updates.priceMinor / 100);
     }
 
     const dateStr = typeof updates.dateStr === "string" ? updates.dateStr : String(booking.date_str || "");
     const time = typeof updates.time === "string" ? updates.time : String(booking.time_str || "");
-    const staffId = (patch.staff_id as string) || String(booking.staff_id || "");
-    const rescheduling = typeof updates.dateStr === "string" || typeof updates.time === "string" || typeof updates.staffId === "string";
+    const staffId = String(patch.staff_id ?? booking.staff_id ?? "");
+    const rescheduling = dateStr !== booking.date_str || time !== booking.time_str || staffId !== booking.staff_id;
 
     if (Object.keys(patch).length === 0 && !rescheduling) {
       return NextResponse.json({ error: "No valid fields to update." }, { status: 400 });
@@ -158,7 +161,20 @@ export async function PATCH(request: Request) {
 
     const finalStatus = (patch.status as string) || String(booking.status);
 
-    if (rescheduling) {
+    const reactivating = ["booked","confirmed"].includes(finalStatus) && !["booked","confirmed"].includes(String(booking.status));
+    if (rescheduling || reactivating) {
+      if (!isUuid(staffId)) return NextResponse.json({error:"Choose a team member."},{status:400});
+      const { resolveBookableStaff } = await import("@/lib/bookingServer");
+      const { fetchStaffTimeOff } = await import("@/lib/staffScheduleServer");
+      const businessId = String(booking.business_id);
+      const member = await resolveBookableStaff(supabase,businessId,staffId,String(booking.business_name || ""));
+      if (!member.ok) return NextResponse.json({error:"Choose an active member of this business."},{status:400});
+      if ((await fetchStaffTimeOff(supabase,businessId,staffId,dateStr)).length) {
+        return NextResponse.json({error:"This team member is away on that date."},{status:409});
+      }
+      patch.staff_name = member.name;
+    }
+    if (rescheduling || reactivating) {
       const { data: venue } = await supabase.from("businesses").select("matching_profile").eq("id", booking.business_id).single();
       if (!venue) throw new Error("Missing venue");
       const start = venueSlotMillis(dateStr, time, timezoneForCountry((venue.matching_profile as Record<string, unknown> | null)?.country));
@@ -217,7 +233,7 @@ export async function PATCH(request: Request) {
       adminEmail: admin.email,
       action: "bookings.patch",
       targetPath: `bookings/${id}`,
-      diff: { ...updates, force },
+      diff: { ...updates, force, businessId:booking.business_id },
     });
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
@@ -239,7 +255,7 @@ export async function DELETE(request: Request) {
     if (!isUuid(id)) return NextResponse.json({ error: "Booking not found." }, { status: 404 });
 
     const supabase = getSupabaseAdmin();
-    const { data: existing } = await supabase.from("bookings").select("id").eq("id", id).maybeSingle();
+    const { data: existing } = await supabase.from("bookings").select("id,business_id").eq("id", id).maybeSingle();
     if (!existing) return NextResponse.json({ error: "Booking not found." }, { status: 404 });
 
     // Deleting a booking that was paid orphans the payment (booking_id is set
@@ -267,6 +283,7 @@ export async function DELETE(request: Request) {
       adminUid: admin.uid,
       adminEmail: admin.email,
       action: "bookings.delete",
+      diff: {businessId:existing.business_id},
       targetPath: `bookings/${id}`,
     });
     return NextResponse.json({ success: true });

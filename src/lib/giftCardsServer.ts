@@ -112,7 +112,7 @@ export async function sendGiftCardEmail(input: {
       from: `Turkan Abla <${getEmailFrom()}>`,
       to: [input.to],
       subject: email.subject,
-      react: React.createElement(LifecycleEmail, email.props),
+      react: React.createElement(LifecycleEmail, { ...email.props, seller: await (await import("./shopReceipt")).sellerIdentity(input.businessId, businessName) }),
     }, input.deliveryKey ? { idempotencyKey: input.deliveryKey } : undefined);
     return !result.error && Boolean(result.data?.id);
   } catch {

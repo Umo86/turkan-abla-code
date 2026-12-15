@@ -42,7 +42,7 @@ export function giftCardEmailContent(input: {
     props: {
       locale,
       previewText: t("giftCard.preview", { amount, business: businessName }),
-      heroImage: "vogue_customer_welcome.jpg",
+      heroImage: "vogue_voucher_purchased.jpg",
       heroAlt: t("giftCard.heroAlt"),
       eyebrow: t("giftCard.eyebrow"),
       heading: t("giftCard.heading"),

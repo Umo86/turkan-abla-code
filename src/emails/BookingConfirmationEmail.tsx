@@ -1,3 +1,4 @@
+import { theme, emailOrigin } from "./theme";
 import {
   Body,
   Button,
@@ -41,7 +42,7 @@ interface BookingConfirmationEmailProps {
   rescheduleDeadline?: string;
 }
 
-const APP_URL = "https://turkanabla.com";
+const APP_URL = emailOrigin;
 
 export const BookingConfirmationEmail = ({
   locale = "en",
@@ -97,7 +98,6 @@ export const BookingConfirmationEmail = ({
           </Row>
 
           {/* ── Rose Accent Bar ── */}
-          <Section style={accentBar} />
 
           {/* ── Body Content ── */}
           <Row>
@@ -270,76 +270,6 @@ export default BookingConfirmationEmail;
    Styles — inline for maximum email-client compatibility
 ───────────────────────────────────────────────────────────────── */
 
-const main: React.CSSProperties = {
-  backgroundColor: "#f7f7f7",
-  fontFamily:
-    '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif',
-  margin: 0,
-  padding: 0,
-};
-
-const container: React.CSSProperties = {
-  margin: "0 auto",
-  maxWidth: "600px",
-  width: "100%",
-  backgroundColor: "#ffffff",
-  border: "1px solid #e5e5e5",
-  borderRadius: "12px",
-  marginTop: "40px",
-  marginBottom: "40px",
-  overflow: "hidden" as const,
-  boxShadow: "0 4px 24px rgba(0, 0, 0, 0.08)",
-};
-
-const heroImage: React.CSSProperties = {
-  width: "100%",
-  maxWidth: "600px",
-  height: "auto",
-  display: "block",
-  objectFit: "cover" as const,
-};
-
-const titleBanner: React.CSSProperties = {
-  backgroundColor: "#0a0a0a",
-  padding: "36px 40px 28px",
-  textAlign: "center" as const,
-};
-
-const eyebrow: React.CSSProperties = {
-  fontSize: "11px",
-  letterSpacing: "3px",
-  color: "#F2BE71",
-  textTransform: "uppercase" as const,
-  marginBottom: "12px",
-  marginTop: "0",
-};
-
-const heroHeading: React.CSSProperties = {
-  fontSize: "30px",
-  lineHeight: "1.2",
-  fontWeight: "700",
-  color: "#ffffff",
-  fontFamily: '"Playfair Display", Georgia, "Times New Roman", serif',
-  margin: "0 0 12px",
-};
-
-const heroSubtext: React.CSSProperties = {
-  fontSize: "15px",
-  color: "#d4d4d4",
-  margin: "0",
-  lineHeight: "1.5",
-};
-
-const accentBar: React.CSSProperties = {
-  backgroundColor: "#F2BE71",
-  height: "4px",
-  width: "100%",
-};
-
-const bodySection: React.CSSProperties = {
-  padding: "32px 40px 24px",
-};
-
 const greetingText: React.CSSProperties = {
   fontSize: "18px",
   fontWeight: "600",
@@ -353,14 +283,6 @@ const bodyText: React.CSSProperties = {
   lineHeight: "24px",
   color: "#555555",
   marginBottom: "20px",
-};
-
-const card: React.CSSProperties = {
-  backgroundColor: "#f7f7f7",
-  border: "1px solid #e5e5e5",
-  borderRadius: "10px",
-  padding: "24px",
-  marginBottom: "28px",
 };
 
 const cardTitle: React.CSSProperties = {
@@ -418,13 +340,13 @@ const mapHint: React.CSSProperties = {
 
 const depositBadge: React.CSSProperties = {
   display: "inline-block" as const,
-  backgroundColor: "#e8f5e9",
-  color: "#2e7d32",
+  backgroundColor: "#faf7f1",
+  color: "#664514",
   fontSize: "13px",
   fontWeight: "700",
   padding: "4px 10px",
   borderRadius: "20px",
-  border: "1px solid #c8e6c9",
+  border: "1px solid #d5ba91",
   margin: "0",
 };
 
@@ -432,19 +354,6 @@ const buttonContainer: React.CSSProperties = {
   textAlign: "center" as const,
   marginTop: "8px",
   marginBottom: "16px",
-};
-
-const ctaButton: React.CSSProperties = {
-  backgroundColor: "#0a0a0a",
-  borderRadius: "8px",
-  color: "#ffffff",
-  fontSize: "15px",
-  fontWeight: "600",
-  textDecoration: "none",
-  textAlign: "center" as const,
-  display: "inline-block" as const,
-  padding: "14px 32px",
-  letterSpacing: "0.3px",
 };
 
 const deadlineNote: React.CSSProperties = {
@@ -506,3 +415,5 @@ const contactLine: React.CSSProperties = {
   lineHeight: "20px",
   margin: "0 0 4px",
 };
+
+const { main, container, heroImage, titleBanner, eyebrow, heroHeading, heroSubtext, bodySection, card, ctaButton } = theme;

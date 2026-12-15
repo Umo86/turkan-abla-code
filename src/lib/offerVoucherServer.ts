@@ -164,6 +164,7 @@ async function sendVoucherEmail(voucher: IssuedVoucher, sessionLocale: string): 
         to: [voucher.customerEmail],
         subject: tEmail("subject.voucher", { title: String(voucher.offerTitle) }),
         react: React.createElement(VoucherPurchaseEmail, {
+          seller: await (await import("./shopReceipt")).sellerIdentity(String(voucher.businessId), String(voucher.businessName || "Turkan Abla")),
           locale,
           customerName: String(voucher.customerName || ""),
           offerTitle: String(voucher.offerTitle || ""),

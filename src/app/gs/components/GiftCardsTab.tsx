@@ -29,9 +29,9 @@ interface IssueForm {
 
 const emptyIssueForm: IssueForm = { businessId: "", amount: "", recipientName: "", recipientEmail: "", message: "", expiresAt: "" };
 
-export default function GiftCardsTab({ idToken }: { idToken: string }) {
+export default function GiftCardsTab({ idToken, scope = "" }: { idToken: string; scope?: string }) {
   const t = useT(messages);
-  const [businessId, setBusinessId] = useState("");
+  const [businessId, setBusinessId] = useState(scope);
   const [giftCards, setGiftCards] = useState<AdminGiftCard[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -61,7 +61,7 @@ export default function GiftCardsTab({ idToken }: { idToken: string }) {
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idToken]);
+  }, [idToken, businessId]);
 
   useEffect(() => {
     load();
@@ -191,7 +191,7 @@ export default function GiftCardsTab({ idToken }: { idToken: string }) {
       {error && <div className="mb-4 p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm">{error}</div>}
 
       <div className="flex flex-wrap gap-3 mb-4">
-        <input
+        <input hidden={!!scope}
           value={businessId}
           onChange={(e) => setBusinessId(e.target.value)}
           placeholder={t("filter.businessIdOptional")}
@@ -205,7 +205,7 @@ export default function GiftCardsTab({ idToken }: { idToken: string }) {
           <thead>
             <tr className="border-b border-gray-100 text-left text-gray-500">
               <th className="p-4">{t("table.code")}</th>
-              <th className="p-4">{t("table.business")}</th>
+              {!scope && <th className="p-4">{t("table.business")}</th>}
               <th className="p-4">{t("giftCards.col.balance")}</th>
               <th className="p-4">{t("table.status")}</th>
               <th className="p-4">{t("table.actions")}</th>
@@ -220,7 +220,7 @@ export default function GiftCardsTab({ idToken }: { idToken: string }) {
               giftCards.map((card) => (
                 <tr key={card.id} className="border-b border-gray-50">
                   <td className="p-4">{card.maskedCode}</td>
-                  <td className="p-4">{card.businessId}</td>
+                  {!scope && <td className="p-4">{card.businessId}</td>}
                   <td className="p-4">{(card.balanceMinor / 100).toFixed(2)} {card.currency}</td>
                   <td className="p-4">
                     <select value={card.status} onChange={(e) => updateStatus(card.id, e.target.value)} className="px-2 py-1 border border-gray-300 rounded-lg">
@@ -263,7 +263,7 @@ export default function GiftCardsTab({ idToken }: { idToken: string }) {
           </div>
         ) : (
           <div className="space-y-3">
-            <input value={issueForm.businessId} onChange={(e) => setIssueForm({ ...issueForm, businessId: e.target.value })} placeholder={t("field.businessId")} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+            <input hidden={!!scope} value={issueForm.businessId} onChange={(e) => setIssueForm({ ...issueForm, businessId: e.target.value })} placeholder={t("field.businessId")} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
             <input value={issueForm.amount} onChange={(e) => setIssueForm({ ...issueForm, amount: e.target.value })} placeholder={t("giftCards.issue.amount")} type="number" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
             <input value={issueForm.recipientName} onChange={(e) => setIssueForm({ ...issueForm, recipientName: e.target.value })} placeholder={t("giftCards.issue.recipientName")} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
             <input value={issueForm.recipientEmail} onChange={(e) => setIssueForm({ ...issueForm, recipientEmail: e.target.value })} placeholder={t("giftCards.issue.recipientEmail")} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />

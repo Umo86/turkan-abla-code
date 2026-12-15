@@ -1,3 +1,4 @@
+import { theme, emailOrigin, type Seller } from "./theme";
 import {
   Body,
   Button,
@@ -34,6 +35,7 @@ export interface LifecycleDetail {
 }
 
 export interface LifecycleEmailProps {
+  seller?: Seller;
   /**
    * The RECIPIENT's language, not the sender's request. Cron jobs and webhooks
    * have no cookie, so bookingEmails.ts reads it off the stored preference and
@@ -62,11 +64,12 @@ export interface LifecycleEmailProps {
   unsubscribeUrl?: string;
 }
 
-const APP_URL = "https://turkanabla.com";
+const APP_URL = emailOrigin;
 
 export const LifecycleEmail = ({
   locale = "en",
   previewText,
+  seller,
   heroImage = "vogue_booking_confirm.jpg",
   heroAlt,
   eyebrow,
@@ -93,7 +96,7 @@ export const LifecycleEmail = ({
   const resolvedHeroAlt = heroAlt ?? t("shell.defaultHeroAlt");
   const resolvedEyebrow = eyebrow ?? t("shell.defaultEyebrow");
   const resolvedHeading = heading ?? t("shell.defaultHeading");
-  const resolvedGreetingName = greetingName ?? t("shell.defaultName");
+  const resolvedGreetingName = greetingName?.trim() || t("shell.defaultName");
   const resolvedDetailsTitle = detailsTitle ?? t("shell.defaultDetailsTitle");
 
   return (
@@ -104,13 +107,13 @@ export const LifecycleEmail = ({
       <Preview>{resolvedPreview}</Preview>
       <Body style={main}>
         <Container style={container}>
-          <BrandHeader />
-          <Img
+          <BrandHeader seller={seller} />
+          {heroImage && <Img
             src={`${APP_URL}/emails/${heroImage}`}
             width={600}
             alt={resolvedHeroAlt}
             style={heroImageStyle}
-          />
+          />}
 
           <Row>
             <Column style={titleBanner}>
@@ -119,8 +122,6 @@ export const LifecycleEmail = ({
               {subheading && <Text style={heroSubtext}>{subheading}</Text>}
             </Column>
           </Row>
-
-          <Section style={accentBar} />
 
           <Row>
             <Column style={bodySection}>
@@ -133,7 +134,7 @@ export const LifecycleEmail = ({
                     <Text style={cardTitle}>{resolvedDetailsTitle}</Text>
                     <Hr style={cardDivider} />
                     {details.map((detail, index) => (
-                      <React.Fragment key={detail.label}>
+                      <React.Fragment key={index + "-" + detail.label}>
                         {index > 0 && <Hr style={thinDivider} />}
                         <Row style={detailRow}>
                           <Column style={detailLabel}>{detail.label}</Column>
@@ -228,77 +229,6 @@ export default LifecycleEmail;
    Styles — mirrors BookingConfirmationEmail for a consistent look
 ───────────────────────────────────────────────────────────────── */
 
-const main: React.CSSProperties = {
-  backgroundColor: "#f7f7f7",
-  fontFamily:
-    '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif',
-  margin: 0,
-  padding: 0,
-};
-
-const container: React.CSSProperties = {
-  margin: "0 auto",
-  maxWidth: "600px",
-  width: "100%",
-  backgroundColor: "#ffffff",
-  border: "1px solid #e5e5e5",
-  borderRadius: "12px",
-  marginTop: "40px",
-  marginBottom: "40px",
-  overflow: "hidden" as const,
-  boxShadow: "0 4px 24px rgba(0, 0, 0, 0.08)",
-};
-
-const heroImageStyle: React.CSSProperties = {
-  width: "100%",
-  maxWidth: "600px",
-  height: "auto",
-  display: "block",
-  objectFit: "cover" as const,
-};
-
-const titleBanner: React.CSSProperties = {
-  backgroundColor: "#0a0a0a",
-  padding: "36px 40px 28px",
-  textAlign: "center" as const,
-};
-
-const eyebrowStyle: React.CSSProperties = {
-  fontSize: "11px",
-  letterSpacing: "3px",
-  color: "#F2BE71",
-  textTransform: "uppercase" as const,
-  marginBottom: "12px",
-  marginTop: "0",
-};
-
-const heroHeading: React.CSSProperties = {
-  fontSize: "30px",
-  lineHeight: "1.2",
-  fontWeight: "700",
-  color: "#ffffff",
-  fontFamily: '"Playfair Display", Georgia, "Times New Roman", serif',
-  margin: "0 0 12px",
-  whiteSpace: "pre-line" as const,
-};
-
-const heroSubtext: React.CSSProperties = {
-  fontSize: "15px",
-  color: "#d4d4d4",
-  margin: "0",
-  lineHeight: "1.5",
-};
-
-const accentBar: React.CSSProperties = {
-  backgroundColor: "#F2BE71",
-  height: "4px",
-  width: "100%",
-};
-
-const bodySection: React.CSSProperties = {
-  padding: "32px 40px 28px",
-};
-
 const greetingText: React.CSSProperties = {
   fontSize: "18px",
   fontWeight: "600",
@@ -312,14 +242,6 @@ const bodyText: React.CSSProperties = {
   lineHeight: "24px",
   color: "#555555",
   marginBottom: "20px",
-};
-
-const card: React.CSSProperties = {
-  backgroundColor: "#f7f7f7",
-  border: "1px solid #e5e5e5",
-  borderRadius: "10px",
-  padding: "24px",
-  marginBottom: "28px",
 };
 
 const cardTitle: React.CSSProperties = {
@@ -408,19 +330,6 @@ const buttonContainer: React.CSSProperties = {
   marginBottom: "16px",
 };
 
-const ctaButton: React.CSSProperties = {
-  backgroundColor: "#0a0a0a",
-  borderRadius: "8px",
-  color: "#ffffff",
-  fontSize: "15px",
-  fontWeight: "600",
-  textDecoration: "none",
-  textAlign: "center" as const,
-  display: "inline-block" as const,
-  padding: "14px 32px",
-  letterSpacing: "0.3px",
-};
-
 const hr: React.CSSProperties = {
   borderColor: "#eeeeee",
   margin: "0 0 24px",
@@ -468,3 +377,5 @@ const contactLine: React.CSSProperties = {
   lineHeight: "20px",
   margin: "0 0 4px",
 };
+
+const { main, container, heroImage: heroImageStyle, titleBanner, eyebrow: eyebrowStyle, heroHeading, heroSubtext, bodySection, card, ctaButton } = theme;

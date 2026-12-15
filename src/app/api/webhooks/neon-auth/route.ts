@@ -160,7 +160,7 @@ export async function POST(request: Request) {
       react: React.createElement(LifecycleEmail, {
         locale,
         previewText: t(isVerify ? "email.otp.heading.verify" : "email.otp.heading.signin"),
-        heroImage: "vogue_booking_confirm.jpg",
+        heroImage: "",
         heroAlt: "",
         eyebrow: "Turkan Abla",
         heading: t(isVerify ? "email.otp.heading.verify" : "email.otp.heading.signin"),

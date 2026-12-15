@@ -94,7 +94,7 @@ const en = {
   "photo.cover": "Choose a cover photo",
   "photo.coverOption": "Cover photo {number}",
   "photo.logo": "Or upload your logo",
-  "photo.logoHelp": "PNG, JPEG or WebP.",
+  "photo.logoHelp": "PNG, JPEG or WebP. Use a clear square logo, ideally 512 × 512 pixels. Leave space around the edges and avoid small text. Customers will see it on your profile and purchase receipts.",
   "photo.logoAdded": "Logo added.",
 
   // ---- business details (NEEDS SOLICITOR SIGN-OFF)
@@ -260,7 +260,7 @@ const tr: TrOf<typeof en> = {
   "photo.cover": "Bir kapak fotoğrafı seçin",
   "photo.coverOption": "Kapak fotoğrafı {number}",
   "photo.logo": "Ya da logonuzu yükleyin",
-  "photo.logoHelp": "PNG, JPEG veya WebP.",
+  "photo.logoHelp": "PNG, JPEG veya WebP. Net, kare bir logo kullanın. Önerilen boyut 512 × 512 pikseldir. Kenarlarda boşluk bırakın ve küçük yazılardan kaçının. Müşteriler logonuzu profilinizde ve alışveriş makbuzlarında görür.",
   "photo.logoAdded": "Logo eklendi.",
 
   "details.structure": "İşletme türü",

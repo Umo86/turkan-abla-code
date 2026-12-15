@@ -1,5 +1,6 @@
 "use client";
 
+import { validStock, validPriceMinor } from "@/lib/shopValidation";
 import { isBlankRequiredText } from "@/lib/businessFields";
 import { formatMoney } from "@/lib/i18n/format";
 import { useState } from "react";
@@ -51,7 +52,7 @@ const GIFT_TX_KEYS: Record<string, "store.gift.tx.issued" | "store.gift.tx.redee
   reactivated: "store.gift.tx.reactivated",
 };
 
-type EditableProduct = Product & { fulfillmentModes?: string[] };
+type EditableProduct = Product & { originalStock?: number; fulfillmentModes?: string[] };
 
 const LOW_STOCK_THRESHOLD = 3;
 
@@ -113,7 +114,7 @@ export default function StoreManager() {
 
   const openEditProduct = (product: Product) => {
     setProductError("");
-    setEditingProduct({ ...product });
+    setEditingProduct({ ...product, originalStock: Number(product.quantity ?? 0) });
     setIsProductModalOpen(true);
   };
 
@@ -124,8 +125,13 @@ export default function StoreManager() {
     const draft = editingProduct;
     if (isBlankRequiredText(draft.name, true)) { setProductError(t("store.error.name")); return; }
     if (!String(draft.sku || "").trim()) { setProductError(t("store.error.sku")); return; }
-    if (!(Number(draft.price) > 0)) { setProductError(t("store.error.price")); return; }
-    if (draft.isOnOffer && !(Number(draft.offerPrice) > 0 && Number(draft.offerPrice) < Number(draft.price))) {
+    if (!draft.isGiftCard && (draft.quantity === "" || !validStock(Number(draft.quantity), draft.stockReserved))) {
+      setProductError(t("store.error.stock"));
+      return;
+    }
+    const validAmount = (price: unknown) => validPriceMinor(Math.round(Number(price) * 100)) && Math.round(Number(price) * 100) / 100 === Number(price);
+    if (!validAmount(draft.price)) { setProductError(t("store.error.price")); return; }
+    if (draft.isOnOffer && !(validAmount(draft.offerPrice) && Number(draft.offerPrice) < Number(draft.price))) {
       setProductError(t("store.error.offerPrice"));
       return;
     }
@@ -141,7 +147,8 @@ export default function StoreManager() {
         isOnOffer: draft.isOnOffer === true,
         offerPriceMinor: Math.round(Number(draft.offerPrice) * 100),
         currency,
-        stock: Math.max(0, Math.floor(Number(draft.quantity) || 0)),
+        stock: Number(draft.quantity),
+        expectedStock: draft.originalStock,
         images: draft.image ? [draft.image] : [],
         fulfillmentModes: draft.isGiftCard ? ["digital"] : ["collection", "shipping"],
         active: draft.active !== false,
@@ -245,8 +252,12 @@ export default function StoreManager() {
     if (!itemToDelete) return;
     const idStr = itemToDelete.id.toString();
     if (itemToDelete.type === "product") {
-      setProducts(products.filter((p) => p.id !== itemToDelete.id));
-      if (user) await commerceRequest(`/api/products?id=${encodeURIComponent(idStr)}`, "DELETE").catch((error) => setStoreError(error instanceof Error ? error.message : t("store.error.saveFailed")));
+      try {
+        await commerceRequest(`/api/products?id=${encodeURIComponent(idStr)}`, "DELETE");
+        setProducts(products.filter((p) => p.id !== itemToDelete.id));
+      } catch (error) {
+        setStoreError(error instanceof Error ? error.message : t("store.error.saveFailed"));
+      }
     }
     setDeleteModalOpen(false);
     setItemToDelete(null);
@@ -444,11 +455,11 @@ export default function StoreManager() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">{t("store.col.sku")}</label>
-                  <input type="text" placeholder={t("store.product.skuPlaceholder")} value={editingProduct.sku || ""} onChange={(e) => setEditingProduct({ ...editingProduct, sku: e.target.value.toUpperCase() })} className="w-full border border-gray-200 p-2.5 rounded-xl text-sm font-mono" />
+                  <input type="text" maxLength={80} placeholder={t("store.product.skuPlaceholder")} value={editingProduct.sku || ""} onChange={(e) => setEditingProduct({ ...editingProduct, sku: e.target.value.toUpperCase() })} className="w-full border border-gray-200 p-2.5 rounded-xl text-sm font-mono" />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">{t("store.product.units")}</label>
-                  <input type="number" min={0} step={1} value={editingProduct.quantity ?? 0} onChange={(e) => setEditingProduct({ ...editingProduct, quantity: e.target.value })} className="w-full border border-gray-200 p-2.5 rounded-xl text-sm" />
+                  <input type="number" min={editingProduct.stockReserved ?? 0} max={1000000} step={1} value={editingProduct.quantity ?? 0} onChange={(e) => setEditingProduct({ ...editingProduct, quantity: e.target.value })} className="w-full border border-gray-200 p-2.5 rounded-xl text-sm" />
                 </div>
               </div>
               {Number(editingProduct.stockReserved) > 0 && (

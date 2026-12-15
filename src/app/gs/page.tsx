@@ -39,6 +39,7 @@ import GiftCardsTab from "./components/GiftCardsTab";
 import DiscountsTab from "./components/DiscountsTab";
 import OffersTab from "./components/OffersTab";
 import PartnerOffersTab from "./components/PartnerOffersTab";
+import ContentTab from "./components/ContentTab";
 import AuditTab from "./components/AuditTab";
 import PricingTab from "./components/PricingTab";
 import SmsTab from "./components/SmsTab";
@@ -68,7 +69,7 @@ type TabId =
   | "stripeSetup"
   | "pricing"
   | "instagram"
-  | "audit";
+  | "content" | "audit";
 
 /** `id` is the local tab key; `labelKey` is what the sidebar renders. */
 const NAV_ITEMS: { id: TabId; labelKey: keyof typeof adminMessages.en; icon: typeof LayoutDashboard }[] = [
@@ -88,6 +89,7 @@ const NAV_ITEMS: { id: TabId; labelKey: keyof typeof adminMessages.en; icon: typ
   { id: "stripeSetup", labelKey: "nav.stripeSetup", icon: KeyRound },
   { id: "pricing", labelKey: "nav.pricing", icon: BadgePoundSterling },
   { id: "instagram", labelKey: "nav.instagram", icon: Camera },
+  { id: "content", labelKey: "nav.content", icon: ScrollText },
   { id: "audit", labelKey: "nav.audit", icon: ScrollText },
 ];
 
@@ -366,6 +368,7 @@ export default function AdminPage() {
         {activeTab === "stripeSetup" && <StripeSetupTab idToken={idToken} />}
         {activeTab === "pricing" && <PricingTab idToken={idToken} />}
         {activeTab === "instagram" && <InstagramTab idToken={idToken} />}
+        {activeTab === "content" && <ContentTab idToken={idToken} />}
         {activeTab === "audit" && <AuditTab idToken={idToken} />}
       </main>
     </div>

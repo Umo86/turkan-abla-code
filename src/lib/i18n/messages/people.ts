@@ -323,11 +323,11 @@ const en = {
 
   "bizProfile.logo.title": "Business logo",
   "bizProfile.logo.subtitle":
-    "Upload your logo. It is shown on your public profile and on your dashboard.",
+    "Use a clear square logo, ideally 512 × 512 pixels. Leave space around the edges and avoid small text. Customers will see it on your profile and purchase receipts.",
   "bizProfile.logo.alt": "Business logo",
   "bizProfile.logo.upload": "Upload",
   "bizProfile.logo.hint": "Select the placeholder to upload your own logo.",
-  "bizProfile.logo.size": "Recommended size: 500 × 500 px.",
+  "bizProfile.logo.size": "Recommended size: 512 × 512 px.",
 
   "bizProfile.cover.title": "Cover image",
   "bizProfile.cover.subtitle":
@@ -868,11 +868,11 @@ const tr: TrOf<typeof en> = {
 
   "bizProfile.logo.title": "İşletme logosu",
   "bizProfile.logo.subtitle":
-    "Logonuzu yükleyin. Hem herkese açık profilinizde hem de panelinizde görünür.",
+    "Net, kare bir logo kullanın. Önerilen boyut 512 × 512 pikseldir. Kenarlarda boşluk bırakın ve küçük yazılardan kaçının. Müşteriler logonuzu profilinizde ve alışveriş makbuzlarında görür.",
   "bizProfile.logo.alt": "İşletme logosu",
   "bizProfile.logo.upload": "Yükle",
   "bizProfile.logo.hint": "Kendi logonuzu yüklemek için görselin üzerine tıklayın.",
-  "bizProfile.logo.size": "Önerilen boyut: 500 × 500 piksel.",
+  "bizProfile.logo.size": "Önerilen boyut: 512 × 512 piksel.",
 
   "bizProfile.cover.title": "Kapak görseli",
   "bizProfile.cover.subtitle":

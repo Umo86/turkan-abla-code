@@ -1,3 +1,4 @@
+import { validPriceMinor, validStock } from "@/lib/shopValidation";
 import { NextResponse } from "next/server";
 import { businessCurrency } from "@/lib/entitlements";
 import { publicErrorMessage } from "@/lib/publicError";
@@ -20,6 +21,12 @@ import { isOwnOfferImageUrl } from "@/lib/offerRules";
 
 /** Most units of one product a shop can hold. */
 const MAX_PRODUCT_STOCK = 1_000_000;
+
+function invalidProduct(body: Record<string, unknown>, reserved = 0) {
+  return !validPriceMinor(body.priceMinor) || typeof body.sku !== "string" || body.sku.trim().length > 80 ||
+    (body.kind !== "gift_card" && !validStock(body.stock === undefined ? 0 : body.stock, reserved)) ||
+    (body.isOnOffer === true && (!validPriceMinor(body.offerPriceMinor) || Number(body.offerPriceMinor) >= Number(body.priceMinor)));
+}
 
 /** Validates and clamps a client payload into an insertable row. */
 function productRow(
@@ -102,9 +109,11 @@ export async function POST(request: Request) {
     // r28: blank name or SKU is a field error, in the usual `fields` shape.
     const missing = blankRequiredFields({ name: body.name ?? "", sku: body.sku ?? "" }, ["name", "sku"]);
     if (Object.keys(missing).length > 0) return NextResponse.json({ error: t("common.requiredFields"), code: "invalid_fields", fields: missing }, { status: 400 });
+    if (invalidProduct(body)) return NextResponse.json({ error: t("products.invalid") }, { status: 400 });
     const row = productRow(body, user.uid, await businessCurrency(user.uid));
     if (!row.name || !row.sku || row.price_minor < 1) return NextResponse.json({ error: t("products.fieldsRequired") }, { status: 400 });
     const { data, error } = await getSupabaseAdmin().from("products").insert(row).select().single();
+    if (error?.code === "23505") return NextResponse.json({ error: t("products.duplicate") }, { status: 409 });
     if (error) throw new Error(error.message);
     return NextResponse.json({ product: rowToProduct(data as Record<string, unknown>) }, { status: 201 });
   } catch (error) { return NextResponse.json({ error: publicErrorMessage(error, t("products.createFailed"), locale) }, { status: serverErrorStatus(error) }); }
@@ -123,6 +132,9 @@ export async function PATCH(request: Request) {
     if (body.active !== false && !canUseStore(await resolveBusinessPlan(user.uid))) {
       return NextResponse.json({ error: t(STORE_REFUSAL_KEY), planLimitReached: true }, { status: 403 });
     }
+    if (body.active === false && Object.keys(body).some(key => key !== "id" && key !== "active") && !canUseStore(await resolveBusinessPlan(user.uid))) {
+      return NextResponse.json({ error: t(STORE_REFUSAL_KEY), planLimitReached: true }, { status: 403 });
+    }
     // r28: a name or SKU that is sent may not be blank (PATCH stored it empty).
     const missing = blankRequiredFields(body, ["name", "sku"]);
     if (Object.keys(missing).length > 0) return NextResponse.json({ error: t("common.requiredFields"), code: "invalid_fields", fields: missing }, { status: 400 });
@@ -130,8 +142,19 @@ export async function PATCH(request: Request) {
     const { data: existingRow } = await admin.from("products").select("*").eq("id", id).eq("business_id", user.uid).maybeSingle();
     if (!existingRow) return NextResponse.json({ error: t("products.notFound") }, { status: 404 });
     const existing = rowToProduct(existingRow as Record<string, unknown>);
-    const row = productRow({ ...existing, ...body }, user.uid, await businessCurrency(user.uid), existing);
-    const { data, error } = await admin.from("products").update(row).eq("id", id).select().single();
+    const merged = { ...existing, ...body };
+    if (merged.kind !== existing.kind || invalidProduct(merged, existing.stockReserved)) {
+      return NextResponse.json({ error: t("products.invalid") }, { status: 400 });
+    }
+    if (existing.kind === "physical" && body.expectedStock !== undefined && body.expectedStock !== existing.stock) {
+      return NextResponse.json({ error: t("products.conflict") }, { status: 409 });
+    }
+    const { stock_reserved: _reserved, ...row } = productRow(merged, user.uid, await businessCurrency(user.uid), existing);
+    if (!row.name || !row.sku) return NextResponse.json({ error: t("products.fieldsRequired") }, { status: 400 });
+    const { data, error } = await admin.from("products").update(row).eq("id", id).eq("business_id", user.uid)
+      .eq("stock", existing.stock).eq("stock_reserved", existing.stockReserved).maybeSingle();
+    if (!error && !data) return NextResponse.json({ error: t("products.conflict") }, { status: 409 });
+    if (error?.code === "23505") return NextResponse.json({ error: t("products.duplicate") }, { status: 409 });
     if (error) throw new Error(error.message);
     return NextResponse.json({ product: rowToProduct(data as Record<string, unknown>) });
   } catch (error) { return NextResponse.json({ error: publicErrorMessage(error, t("products.updateFailed"), locale) }, { status: serverErrorStatus(error) }); }

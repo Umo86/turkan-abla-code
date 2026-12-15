@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import StaticPage, { Section } from "@/components/StaticPage";
-import { serverT } from "@/utils/serverT";
+import { publishedPage } from "@/lib/siteContent";
 import { getServerLocale } from "@/utils/locale";
-import { marketingMessages } from "@/lib/i18n/messages/marketing";
+
 import { intlLocale, type Locale } from "@/lib/i18n/config";
 
 /**
@@ -20,7 +20,7 @@ function publishedOn(locale: Locale, date: Date): string {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await serverT(marketingMessages);
+  const { t } = await publishedPage("cookiePolicy");
   return {
     title: t("cookiePolicy.metaTitle"),
     description: t("cookiePolicy.metaDescription"),
@@ -69,7 +69,7 @@ function CookieTable({ headers, rows }: { headers: [string, string, string, stri
 
 export default async function CookiePolicyPage() {
   const locale = await getServerLocale();
-  const t = await serverT(marketingMessages);
+  const { t } = await publishedPage("cookiePolicy");
 
   const headers: [string, string, string, string] = [
     t("cookiePolicy.table.name"),
@@ -197,7 +197,7 @@ export default async function CookiePolicyPage() {
     <StaticPage
       eyebrow={t("cookiePolicy.eyebrow")}
       title={t("cookiePolicy.title")}
-      updated={publishedOn(locale, LAST_UPDATED)}
+      updated={publishedOn(locale, (await publishedPage("cookiePolicy")).date ?? LAST_UPDATED)}
       intro={t("cookiePolicy.intro")}
     >
       {/* Same convention as /privacy: English is the operative document. */}

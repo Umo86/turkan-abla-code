@@ -37,8 +37,8 @@ const TEMPLATES: Record<string, { Comp: React.ComponentType<any>; props: Record<
     props: {
       locale: "en", customerName: "Alex Taylor", businessName: "Turkan QA Salon",
       serviceName: "Deposit Test Cut", staffName: "QA Test Staff",
-      appointmentDate: "Monday, 1 September 2026", appointmentTime: "14:30",
-      businessAddress: "1 Test Street, London", depositAmount: "£13.50", priceAmount: "£45.00",
+      appointmentDate: "Tuesday, 1 September 2026", appointmentTime: "14:30",
+      businessAddress: "1 Test Street, London", depositAmount: 13.50, priceAmount: "£45.00",
     },
   },
   reminder: {
@@ -46,7 +46,7 @@ const TEMPLATES: Record<string, { Comp: React.ComponentType<any>; props: Record<
     props: {
       locale: "en", customerName: "Alex Taylor", businessName: "Turkan QA Salon",
       serviceName: "Deposit Test Cut", staffName: "QA Test Staff",
-      appointmentDate: "Monday, 1 September 2026", appointmentTime: "14:30",
+      appointmentDate: "Tuesday, 1 September 2026", appointmentTime: "14:30",
       businessAddress: "1 Test Street, London", dashboardUrl: "https://turkanabla.com/customer/dashboard",
     },
   },
@@ -54,7 +54,7 @@ const TEMPLATES: Record<string, { Comp: React.ComponentType<any>; props: Record<
     Comp: VoucherPurchaseEmail,
     props: {
       locale: "en", customerName: "Alex Taylor", businessName: "Turkan QA Salon",
-      offerTitle: "Signature Facial", code: "TA-DEMO-1234", amountPaid: "£29.00", expiresAt: "31 December 2026",
+      offerTitle: "Signature Facial", code: "TA-DEMO-1234", amountPaid: 29, expiresAt: "31 December 2026",
     },
   },
   campaign: {

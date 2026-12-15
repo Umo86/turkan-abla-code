@@ -1,3 +1,4 @@
+import { recordFailure } from "@/lib/notificationFailures";
 import "server-only";
 import { stripeForLedger } from "@/lib/businessStripeKeysServer";
 
@@ -337,7 +338,7 @@ export async function notifyWaitlistOfOpening(
 }
 
 /** Every field the new-booking messages need, read off a bookings row. */
-function newBookingEmailPayload(booking: Record<string, unknown>) {
+export function newBookingEmailPayload(booking: Record<string, unknown>) {
   return {
     businessId: String(booking.business_id || ""),
     bookingId: String(booking.id || ""),
@@ -385,13 +386,16 @@ export async function notifyNewBooking(admin: AdminClient, created: Record<strin
   try {
     if (mayMessageCustomer) await sendBookingConfirmationEmail(newBookingEmailPayload(created));
   } catch (mailError) {
+    await recordFailure(String(created.business_id),String(created.id),"confirmation");
     console.error("Booking confirmation email failed:", mailError);
   }
   // The salon needs to know too - a booking they never see is worse than
   // no booking at all.
   try {
-    await sendBusinessBookingNotification(newBookingEmailPayload(created), "created");
+    const result=await sendBusinessBookingNotification(newBookingEmailPayload(created), "created");
+    if(!result.sent&&!result.suppressed)await recordFailure(String(created.business_id),String(created.id),"business");
   } catch (mailError) {
+    await recordFailure(String(created.business_id),String(created.id),"business");
     console.error("Business new-booking notification failed:", mailError);
   }
   // Confirmation text. Gated and metered exactly like the two reminder

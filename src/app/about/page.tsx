@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import StaticPage, { Section } from "@/components/StaticPage";
-import { serverT } from "@/utils/serverT";
-import { marketingMessages } from "@/lib/i18n/messages/marketing";
+import { publishedPage } from "@/lib/siteContent";
+
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await serverT(marketingMessages);
+  const { t } = await publishedPage("about");
   return {
     title: t("about.metaTitle"),
     description: t("about.metaDescription"),
@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AboutPage() {
-  const t = await serverT(marketingMessages);
+  const { t } = await publishedPage("about");
 
   return (
     <StaticPage

@@ -25,10 +25,10 @@ interface OfferForm {
 
 const emptyOfferForm: OfferForm = { businessId: "", title: "", description: "", originalPrice: "", discountedPrice: "", quantity: "", expiresAt: "", isFlashSale: false };
 
-export default function OffersTab({ idToken }: { idToken: string }) {
+export default function OffersTab({ idToken, scope = "" }: { idToken: string; scope?: string }) {
   const t = useT(messages);
   const { locale } = useLocale();
-  const [businessId, setBusinessId] = useState("");
+  const [businessId, setBusinessId] = useState(scope);
   const [offers, setOffers] = useState<AdminOffer[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -55,7 +55,7 @@ export default function OffersTab({ idToken }: { idToken: string }) {
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idToken]);
+  }, [idToken, businessId]);
 
   useEffect(() => {
     load();
@@ -148,7 +148,7 @@ export default function OffersTab({ idToken }: { idToken: string }) {
       {error && <div className="mb-4 p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm">{error}</div>}
 
       <div className="flex flex-wrap gap-3 mb-4">
-        <input
+        <input hidden={!!scope}
           value={businessId}
           onChange={(e) => setBusinessId(e.target.value)}
           placeholder={t("filter.businessIdOptional")}
@@ -162,7 +162,7 @@ export default function OffersTab({ idToken }: { idToken: string }) {
           <thead>
             <tr className="border-b border-gray-100 text-left text-gray-500">
               <th className="p-4">{t("table.title")}</th>
-              <th className="p-4">{t("table.business")}</th>
+              {!scope && <th className="p-4">{t("table.business")}</th>}
               <th className="p-4">{t("table.price")}</th>
               <th className="p-4">{t("offers.col.expires")}</th>
               <th className="p-4">{t("offers.col.sold")}</th>
@@ -178,7 +178,7 @@ export default function OffersTab({ idToken }: { idToken: string }) {
               offers.map((offer) => (
                 <tr key={offer.id} className="border-b border-gray-50">
                   <td className="p-4">{offer.title}</td>
-                  <td className="p-4">{offer.businessName || offer.businessId}</td>
+                  {!scope && <td className="p-4">{offer.businessName || offer.businessId}</td>}
                   <td className="p-4">{offer.discountedPrice}</td>
                   <td className="p-4">{offer.expiresAt ? formatDateTime(locale, new Date(offer.expiresAt)) : "-"}</td>
                   <td className="p-4">{offer.sold ?? 0}</td>
@@ -203,7 +203,7 @@ export default function OffersTab({ idToken }: { idToken: string }) {
       <AdminModal isOpen={modalOpen} title={editing ? t("offers.form.editTitle") : t("offers.form.newTitle")} onClose={() => setModalOpen(false)}>
         {formError && <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{formError}</div>}
         <div className="space-y-3">
-          <input disabled={!!editing} value={form.businessId} onChange={(e) => setForm({ ...form, businessId: e.target.value })} placeholder={t("field.businessId")} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm disabled:bg-gray-100" />
+          <input hidden={!!scope} disabled={!!editing || !!scope} value={form.businessId} onChange={(e) => setForm({ ...form, businessId: e.target.value })} placeholder={t("field.businessId")} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm disabled:bg-gray-100" />
           <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder={t("offers.form.title")} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
           <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder={t("offers.form.description")} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
           <div className="flex gap-3">

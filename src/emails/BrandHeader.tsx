@@ -1,47 +1,81 @@
-import { Column, Img, Row, Section, Text } from "@react-email/components";
+import { Img, Section, Text } from "@react-email/components";
 import * as React from "react";
+import { emailOrigin, type Seller } from "./theme";
 
-// Shared black header band for every Turkan Abla email: gold T mark + white
-// wordmark. Absolute URL because email clients cannot resolve relative paths.
-// See docs/BRAND.md ("Email shell").
-export const BRAND_LOGO_URL = "https://www.turkanabla.com/icons/icon-192.png";
+export const BRAND_LOGO_URL = emailOrigin + "/icons/icon-192.png";
 
-export const BrandHeader = () => (
-  <Section style={band}>
-    <Row>
-      <Column align="center" style={cell}>
-        <Img src={BRAND_LOGO_URL} width={40} height={40} alt="Turkan Abla" style={logo} />
-        <Text style={wordmark}>Turkan Abla</Text>
-      </Column>
-    </Row>
-  </Section>
-);
-
+export function BrandHeader({ seller }: { seller?: Seller }) {
+  const size = seller ? 22 : 36;
+  return (
+    <>
+      {seller && (
+        <Section
+          style={{
+            backgroundColor: "#ffffff",
+            padding: "24px 16px 18px",
+            textAlign: "center",
+          }}
+        >
+          {seller.logo && (
+            <Img
+              src={seller.logo}
+              alt={seller.name}
+              width={88}
+              height={88}
+              style={{
+                display: "block",
+                margin: "0 auto 10px",
+                objectFit: "contain",
+              }}
+            />
+          )}
+          <Text
+            style={{
+              fontFamily: '"Playfair Display", Georgia, serif',
+              fontSize: "29px",
+              lineHeight: "36px",
+              margin: 0,
+              color: "#201e19",
+            }}
+          >
+            {seller.name}
+          </Text>
+        </Section>
+      )}
+      <Section
+        style={{
+          backgroundColor: "#080808",
+          borderBottom: "2px solid #c9a368",
+          padding: seller ? "7px" : "13px",
+          textAlign: "center",
+        }}
+      >
+        <Img
+          src={BRAND_LOGO_URL}
+          width={size}
+          height={size}
+          alt="T"
+          style={{
+            display: "inline-block",
+            verticalAlign: "middle",
+            marginRight: "9px",
+          }}
+        />
+        <Text
+          style={{
+            display: "inline-block",
+            verticalAlign: "middle",
+            margin: 0,
+            fontSize: seller ? "14px" : "22px",
+            lineHeight: size + "px",
+            color: "#ffffff",
+            fontFamily: '"Playfair Display", Georgia, serif',
+          }}
+        >
+          Turkan Abla
+        </Text>
+      </Section>
+    </>
+  );
+}
 export default BrandHeader;
-
-const band: React.CSSProperties = {
-  backgroundColor: "#0a0a0a",
-  borderBottom: "3px solid #F2BE71",
-};
-
-const cell: React.CSSProperties = {
-  padding: "16px 24px",
-  textAlign: "center" as const,
-};
-
-const logo: React.CSSProperties = {
-  display: "inline-block",
-  verticalAlign: "middle",
-  margin: "0 10px 0 0",
-};
-
-const wordmark: React.CSSProperties = {
-  display: "inline-block",
-  verticalAlign: "middle",
-  margin: "0",
-  fontSize: "22px",
-  lineHeight: "40px",
-  color: "#ffffff",
-  fontFamily: '"Playfair Display", Georgia, "Times New Roman", serif',
-  letterSpacing: "0.5px",
-};
