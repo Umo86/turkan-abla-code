@@ -10,7 +10,8 @@ import { jobsOfferedTo } from "@/lib/jobs";
 import { jobsMessages } from "@/lib/i18n/messages/jobs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BadgeCheck, Building2, CalendarClock, Filter, List, Map, MapPin, RotateCcw, Search, Star, Zap } from "lucide-react";
-import { londonBoroughs, serviceCategories } from "@/lib/constants";
+import { searchCategoryOptions } from "@/lib/searchCategories";
+import { londonBoroughs } from "@/lib/constants";
 import { mapsBrowserKey, mapsEnabled } from "@/lib/mapsKey";
 import { mapboxToken } from "@/lib/mapbox";
 import { getSupabaseAccessToken } from "@/lib/supabaseAuth";
@@ -44,6 +45,7 @@ type PublicBusiness = {
   primaryCategory: string;
   /** Owner's own description when the type is "Other" (display only). */
   otherCategory: string;
+  customCategories: string[];
   serviceCategories: string[];
   profileImage: string;
   rating: number;
@@ -191,6 +193,7 @@ export default function DiscoverPage() {
   const [showMap, setShowMap] = useState(true);
   const [selectedMapBusinessId, setSelectedMapBusinessId] = useState("");
   const [fetchAttempt, setFetchAttempt] = useState(0);
+  const [customCategories, setCustomCategories] = useState<string[]>([]);
   const [publicCities, setPublicCities] = useState<string[]>([]);
   const selectedListingRef = useRef<HTMLDivElement | null>(null);
   // Respect the ENABLED flag here too (this page used to read only the key,
@@ -233,6 +236,7 @@ export default function DiscoverPage() {
       .then((response) => (response.ok ? response.json() : null))
       .then((payload) => {
         if (cancelled || !payload || !Array.isArray(payload.cities)) return;
+        if (Array.isArray(payload.categories)) setCustomCategories(payload.categories);
         setPublicCities(payload.cities.map((entry: { name?: unknown }) => (typeof entry?.name === "string" ? entry.name : "")).filter(Boolean));
       })
       .catch(() => { /* no suggestions; the name/town search still works */ });
@@ -265,6 +269,7 @@ export default function DiscoverPage() {
           name: data.businessName || "Beauty provider",
           primaryCategory: data.primaryCategory || "Beauty",
           otherCategory: typeof data.otherCategory === "string" ? data.otherCategory : "",
+          customCategories: Array.isArray(data.customCategories) ? data.customCategories : [],
           serviceCategories: Array.isArray(data.serviceCategories) ? data.serviceCategories : [],
           profileImage: data.logo || data.headerImage || "",
           rating: Number(data.rating || 0),
@@ -307,14 +312,17 @@ export default function DiscoverPage() {
     return () => { cancelled = true; };
   }, [fetchAttempt]);
 
+  const categoryOptions = useMemo(() => searchCategoryOptions([
+    ...customCategories, ...businesses.flatMap(b => [b.otherCategory, ...b.customCategories]),
+  ]), [businesses, customCategories]);
   const filteredBusinesses = useMemo(() => {
     const postcodeText = postcode.trim().replace(/\s+/g, "").toLowerCase();
     const businessText = businessSearch.trim();
     const matches = businesses.filter((business) => {
       // Turkish-aware and accent/case-insensitive (QA H9); the name search
       // also finds the town or area typed into it ("istanbul").
-      const matchesBusiness = !businessText || searchIncludes([business.name, business.city, business.area, business.borough].join(" "), businessText);
-      const matchesCategory = category === "All" || business.primaryCategory === category || business.serviceCategories.includes(category);
+      const matchesBusiness = !businessText || searchIncludes([business.name, business.city, business.area, business.borough, business.primaryCategory, business.otherCategory, ...business.customCategories, ...business.serviceCategories].join(" "), businessText);
+      const matchesCategory = category === "All" || searchEquals(business.primaryCategory, category) || searchEquals(business.otherCategory, category) || [...business.serviceCategories, ...business.customCategories].some(value => searchEquals(value, category));
       const matchesCity = !city || searchEquals(business.city, city);
       const matchesArea = !area || searchEquals(business.area, area) || searchEquals(business.borough, area);
       const matchesPostcode = !postcodeText || business.postcode.replace(/\s+/g, "").toLowerCase().startsWith(postcodeText);
@@ -493,12 +501,12 @@ export default function DiscoverPage() {
               </select>
             </label>
             <label className="text-sm font-medium text-gray-700">{t("search.service")}
-              <select value={category} onChange={(event) => setCategory(event.target.value)} className="mt-2 min-h-12 w-full rounded border border-gray-400 bg-white px-4 text-base font-normal text-ink outline-none focus:border-ink">
+              <select value={categoryOptions.find(option => searchEquals(option, category)) ?? category} onChange={(event) => setCategory(event.target.value)} className="mt-2 min-h-12 w-full rounded border border-gray-400 bg-white px-4 text-base font-normal text-ink outline-none focus:border-ink">
                 <option value="All">{t("search.allServices")}</option>
                 {/* The value is the stored English category and must be set
                     explicitly: without it the option's TEXT becomes the value,
                     so a translated label would break every filter. */}
-                {serviceCategories.filter((item) => item !== "Other").map((item) => <option key={item} value={item}>{categoryLabel(t, item)}</option>)}
+                {categoryOptions.map((item) => <option key={item} value={item}>{categoryLabel(t, item)}</option>)}
               </select>
             </label>
             <button type="button" onClick={() => setShowFilters((value) => !value)} aria-expanded={showFilters} className="flex min-h-12 items-center justify-center gap-2 self-end rounded border border-gray-400 px-5 font-semibold text-ink btn-hover"><Filter size={17} /> {Number(minRating) > 0 ? t("discover.filters.moreOne") : t("discover.filters.more")}</button>

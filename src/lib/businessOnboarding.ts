@@ -24,7 +24,8 @@
  * Dependency-free apart from relative .ts imports, for `node --test`.
  */
 
-import { OTHER_CATEGORY, cleanOtherCategory } from "./accountIdentity.ts";
+import { categoryName } from "./searchCategories.ts";
+import { OTHER_CATEGORY } from "./accountIdentity.ts";
 import { currencyForCountry, normalizeCountry, postcodeRequiredIn, timezoneForCountry } from "./markets.ts";
 import { checkPaymentMethodsChoice } from "./paymentMethods.ts";
 import { serviceCategories } from "./constants.ts";
@@ -374,7 +375,7 @@ export function planBusinessStep(step: BusinessStepName, data: Record<string, un
     if (!name.ok) errors.businessName = name.error;
     const kind = oneOf(data.businessKind, BUSINESS_KINDS);
     if (!kind) errors.businessKind = FIELD_ERRORS.required;
-    const kindOther = kind === "other" ? cleanOtherCategory(data.businessKindOther) : "";
+    const kindOther = kind === "other" ? categoryName(data.businessKindOther) : "";
     if (kind === "other" && !kindOther) errors.businessKindOther = FIELD_ERRORS.tooShort;
     const team = oneOf(data.teamSize, TEAM_SIZES);
     if (!team) errors.teamSize = FIELD_ERRORS.required;
@@ -385,6 +386,7 @@ export function planBusinessStep(step: BusinessStepName, data: Record<string, un
     }
     plan.columns.business_name = name.ok ? name.value : "";
     plan.extra.businessKind = kind;
+    plan.extra.publicBusinessKind = kind === "other";
     plan.extra.businessKindOther = kind === "other" ? kindOther : null;
     plan.extra.teamSize = team;
     // "Just me" replaces the old "I work alone" task; 2+ keeps the team item.
@@ -408,7 +410,7 @@ export function planBusinessStep(step: BusinessStepName, data: Record<string, un
     const allowed = new Set<string>(serviceCategories);
     const categories = [...new Set(raw.filter((value): value is string => typeof value === "string" && allowed.has(value)))].slice(0, 20);
     if (categories.length === 0) errors.categories = FIELD_ERRORS.required;
-    const other = categories.includes(OTHER_CATEGORY) ? cleanOtherCategory(data.otherCategory) : "";
+    const other = categories.includes(OTHER_CATEGORY) ? categoryName(data.otherCategory) : "";
     if (categories.includes(OTHER_CATEGORY) && !other) errors.otherCategory = FIELD_ERRORS.tooShort;
     const audience = oneOf(data.audience, AUDIENCES);
     if (!audience) errors.audience = FIELD_ERRORS.required;

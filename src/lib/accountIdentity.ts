@@ -89,7 +89,7 @@ export function cleanOtherCategory(value: unknown): string {
 
 /**
  * The business type to SHOW: the owner's own words instead of a bare "Other".
- * Only for display - filters and matching keep using the stored category.
+ * Search suggestions are handled separately from this display label.
  */
 export function displayCategory(category: unknown, otherCategory: unknown): string {
   const value = typeof category === "string" ? category : "";

@@ -3,6 +3,7 @@ import type { BusinessMatchingProfile, PublicBusinessDTO, TrustState } from "@/l
 // resolve `@/` aliases (the onboarding import above survives only because it
 // is type-only and erased).
 import { googleRatingBadge } from "./googlePlaces.ts";
+import { customSearchCategories } from "./searchCategories.ts";
 import { chosenPrimaryCategory } from "./businessCategory.ts";
 
 /**
@@ -57,6 +58,7 @@ export function rowToPublicBusiness(row: BusinessRow): PublicBusinessDTO {
     // Written into extra by the onboarding route; falling back to the first
     // service's category keeps older rows labelled correctly.
     primaryCategory: chosenPrimaryCategory(extra, services[0]?.category),
+    customCategories: customSearchCategories(extra),
     secondaryCategories: Array.isArray(extra.secondaryCategories) ? (extra.secondaryCategories as string[]) : [],
     city: profile?.city || row.borough || "",
     area: profile?.localArea || row.borough || "",

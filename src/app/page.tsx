@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import SearchForm from "@/components/SearchForm";
+import SearchForm, { HomeSearchProvider } from "@/components/SearchForm";
 import FeaturedPartners from "@/components/FeaturedPartners";
 import TodaysDeals from "@/components/TodaysDeals";
 import CategoryGrid from "@/components/CategoryGrid";
@@ -33,6 +33,7 @@ export default async function Home() {
 
   return (
     <main className="min-h-screen bg-background">
+      <HomeSearchProvider>
       <section className="studio-hero" data-on-dark>
         <div className="studio-photo">
           <Image src="/hero.jpg" alt="" fill sizes="100vw" className="object-cover" preload fetchPriority="high" />
@@ -46,6 +47,7 @@ export default async function Home() {
       </section>
 
       <CategoryGrid />
+      </HomeSearchProvider>
       <div className="container-page flex flex-wrap items-center justify-center gap-x-8 gap-y-1 pb-8 text-sm">
         <Link href="/offers" className="btn-link">{t("home.hero.offersCta")} <ArrowRight size={16} aria-hidden="true" /></Link>
         {showPostJob && <p>{tJobs("jobs.cta.homeLine")}{" "}

@@ -21,7 +21,8 @@ import { peopleMessages } from "@/lib/i18n/messages/people";
 import { bookingMessages } from "@/lib/i18n/messages/booking";
 import { useCategoryLabel } from "@/hooks/useCategoryLabel";
 import FieldError from "@/components/FieldError";
-import { OTHER_CATEGORY, OTHER_CATEGORY_MAX, cleanOtherCategory } from "@/lib/accountIdentity";
+import { categoryName } from "@/lib/searchCategories";
+import { OTHER_CATEGORY, OTHER_CATEGORY_MAX } from "@/lib/accountIdentity";
 import { takesOnlinePayments } from "@/lib/markets";
 import { cancellationNoticeDays } from "@/lib/bookingRules";
 import { geocodeAddressInBrowser } from "@/lib/geocodeClient";
@@ -209,7 +210,7 @@ export default function BusinessProfileEditor() {
       return;
     }
     setBusinessNameError("");
-    if (profile.primaryCategory === OTHER_CATEGORY && !cleanOtherCategory(profile.otherCategory)) {
+    if (profile.primaryCategory === OTHER_CATEGORY && !categoryName(profile.otherCategory)) {
       setOtherCategoryError(t("bizProfile.error.otherCategory"));
       document.getElementById("biz-other-category")?.focus();
       return;
@@ -511,9 +512,7 @@ export default function BusinessProfileEditor() {
                   <option value="Other">{t("bizProfile.field.otherCategory")}</option>
                 </select>
               </div>
-              {/* "Other": the owner says what they do in their own words. It
-                  is shown in place of a bare "Other" and is never added to the
-                  category list or the search filters. */}
+              {/* A published custom category is also a customer search option. */}
               {profile.primaryCategory === OTHER_CATEGORY && (
                 <div className="mt-3">
                   <label htmlFor="biz-other-category" className="block text-sm font-semibold text-gray-700 mb-2">{t("bizProfile.field.otherCategoryLabel")}</label>

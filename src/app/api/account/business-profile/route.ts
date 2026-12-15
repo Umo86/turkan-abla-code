@@ -15,7 +15,8 @@ import { resolveGooglePlaceRecord } from "@/lib/googlePlacesServer";
 import { localeFromRequest } from "@/utils/locale";
 import { makeT } from "@/lib/i18n/t";
 import { apiMessages } from "@/lib/i18n/messages/api";
-import { IDENTITY_ERROR_CODES, OTHER_CATEGORY, canonicalPhone, cleanOtherCategory, isBusinessPhoneConflict } from "@/lib/accountIdentity";
+import { categoryName } from "@/lib/searchCategories";
+import { IDENTITY_ERROR_CODES, OTHER_CATEGORY, canonicalPhone, isBusinessPhoneConflict } from "@/lib/accountIdentity";
 import { isBusinessPhoneTaken } from "@/lib/businessIdentityServer";
 import { FIELD_ERRORS, blankRequiredFields, cleanEmail, cleanPhone, cleanWebsite, type FieldErrors } from "@/lib/businessFields";
 import { COUNTRY_NOT_SUPPORTED, checkSubmittedBusinessCountry } from "@/lib/markets";
@@ -192,7 +193,7 @@ export async function PATCH(request: Request) {
     // The owner's explicit choice, which the catalogue sync never rewrites (QA H4).
     if ("primaryCategory" in body && text(body.primaryCategory, 80)) extraPatch.ownerPrimaryCategory = text(body.primaryCategory, 80);
     // Validated against the chosen category below, once the stored one is known.
-    if ("otherCategory" in body) extraPatch.otherCategory = cleanOtherCategory(body.otherCategory) || null;
+    if ("otherCategory" in body) extraPatch.otherCategory = categoryName(body.otherCategory) || null;
     if ("secondaryCategories" in body) {
       extraPatch.secondaryCategories = (Array.isArray(body.secondaryCategories) ? body.secondaryCategories : [])
         .slice(0, 3)
@@ -263,17 +264,22 @@ export async function PATCH(request: Request) {
       const merged: Record<string, unknown> = { ...baseExtra, ...extraPatch };
 
       // "Other" as the business type needs the owner's own description of
-      // what they do; any other type clears it. Plain text, never a category.
+      // what they do. Preserve a separately selected custom treatment on routine saves.
       if ("primaryCategory" in extraPatch || "otherCategory" in body) {
         const nextCategory = String(merged.primaryCategory ?? "");
         if (nextCategory === OTHER_CATEGORY) {
-          const typed = "otherCategory" in body ? cleanOtherCategory(body.otherCategory) : cleanOtherCategory(baseExtra.otherCategory);
+          const typed = "otherCategory" in body ? categoryName(body.otherCategory) : categoryName(baseExtra.otherCategory);
           if (!typed) {
             return NextResponse.json({ error: t("account.otherCategoryRequired"), code: IDENTITY_ERROR_CODES.otherCategoryRequired }, { status: 400 });
           }
           merged.otherCategory = typed;
         } else {
-          merged.otherCategory = null;
+          if (Array.isArray(baseExtra.signupCategories) && baseExtra.signupCategories.includes(OTHER_CATEGORY)
+              && baseExtra.signupCategories[0] !== OTHER_CATEGORY && baseExtra.ownerPrimaryCategory !== OTHER_CATEGORY) {
+            merged.otherCategory = baseExtra.otherCategory;
+          } else {
+            merged.otherCategory = null;
+          }
         }
       }
 

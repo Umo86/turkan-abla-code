@@ -41,7 +41,7 @@ export default function StepOffer({ draft, onChange, errors, t, categoryLabel, l
       </fieldset>
 
       {draft.categories.includes(OTHER_CATEGORY) && (
-        <TextField label={t("offer.otherLabel")} placeholder={t("offer.otherPlaceholder")} value={draft.otherCategory} onChange={(otherCategory) => onChange({ otherCategory })} error={errors.otherCategory} maxLength={OTHER_CATEGORY_MAX} />
+        <TextField label={t("offer.otherLabel")} placeholder={t("offer.otherPlaceholder")} value={draft.otherCategory} onChange={(otherCategory) => onChange({ otherCategory })} error={errors.otherCategory ? t("offer.customError") : undefined} maxLength={OTHER_CATEGORY_MAX} />
       )}
 
       {regulated.length > 0 && (

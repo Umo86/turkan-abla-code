@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
  *
  * Public: rate-limited per IP like /api/reviews; the data is cached for five
  * minutes on the server (unstable_cache) and at the edge (s-maxage).
- * Response: { cities: { name: string; count: number }[] }
+ * Response: { cities: { name: string; count: number }[], categories: string[] }
  */
 export async function GET(request: Request) {
   try {
@@ -23,9 +23,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ cities: [] }, { status: status === 429 ? 429 : 500, headers: { "Cache-Control": "no-store" } });
   }
   try {
-    const cities = await getPublicCities();
+    const suggestions = await getPublicCities();
     return NextResponse.json(
-      { cities },
+      Array.isArray(suggestions) ? { cities: suggestions, categories: [] } : suggestions,
       { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } },
     );
   } catch (error: unknown) {

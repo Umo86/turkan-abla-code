@@ -104,6 +104,7 @@ export type PublicBusinessDTO = {
   slug?: string;
   businessName: string;
   primaryCategory: string;
+  customCategories?: string[];
   secondaryCategories: string[];
   city: string;
   area: string;

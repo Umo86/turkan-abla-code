@@ -20,8 +20,14 @@
  */
 
 import { isPublishedBusinessRow } from "./publicDataSafety.mjs";
+import { customSearchCategories } from "./searchCategories.ts";
 import { foldForSearch } from "./textSearch.ts";
 import { cityNames } from "./locations.ts";
+
+export function publishedCategories(rows: readonly Record<string, unknown>[], production?: boolean) {
+  return [...new Set(rows.filter(row => isPublishedBusinessRow(row, production))
+    .flatMap(row => customSearchCategories(row.extra as Record<string, unknown> | null)))];
+}
 
 export interface PublicCity {
   /** The name to show and to put in ?city= (stored spelling). */

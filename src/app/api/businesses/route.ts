@@ -21,6 +21,7 @@ import { activePlacementsForListing, type ListingPlacement } from "@/lib/placeme
 import { localeFromRequest } from "@/utils/locale";
 import { makeT } from "@/lib/i18n/t";
 import { apiMessages } from "@/lib/i18n/messages/api";
+import { customSearchCategories } from "@/lib/searchCategories";
 import { OTHER_CATEGORY, cleanOtherCategory } from "@/lib/accountIdentity";
 import { listImageUrl, parseListPage } from "@/lib/businessImages";
 import { unreviewedRegulatedCategories } from "@/lib/regulatedCategories";
@@ -108,6 +109,7 @@ function publicBusiness(row: BusinessListingRow, placement?: ListingPlacement) {
     otherCategory: chosenPrimaryCategory(extra) === OTHER_CATEGORY ? cleanOtherCategory(extra.otherCategory) : "",
     secondaryCategories: Array.isArray(extra.secondaryCategories) ? (extra.secondaryCategories as string[]) : [],
     serviceCategories: publicServiceCategories,
+    customCategories: customSearchCategories(extra),
     // Higher-risk treatments whose licence details an admin has not reviewed
     // yet: the page shows a neutral "not yet checked" note for them. Only the
     // category NAMES leave the server - never the licence details themselves.

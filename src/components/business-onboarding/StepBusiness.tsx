@@ -21,7 +21,7 @@ export default function StepBusiness({ draft, onChange, errors, t }: { draft: Bu
           options={BUSINESS_KINDS.map((kind) => ({ value: kind, label: t(`biz.kind.${kind}`) }))}
         />
         {draft.businessKind === "other" && (
-          <TextField className="mt-3" label={t("biz.kindOther")} placeholder={t("biz.kindOtherPlaceholder")} value={draft.businessKindOther} onChange={(businessKindOther) => onChange({ businessKindOther })} error={errors.businessKindOther} maxLength={OTHER_CATEGORY_MAX} />
+          <TextField className="mt-3" label={t("biz.kindOther")} placeholder={t("biz.kindOtherPlaceholder")} value={draft.businessKindOther} onChange={(businessKindOther) => onChange({ businessKindOther })} error={errors.businessKindOther ? t("offer.customError") : undefined} maxLength={OTHER_CATEGORY_MAX} />
         )}
       </div>
       <ChoiceCards<TeamSize>

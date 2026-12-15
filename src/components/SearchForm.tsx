@@ -1,15 +1,34 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, ChevronDown, MapPin, Scissors, Search } from "lucide-react";
-import { serviceCategories } from "@/lib/constants";
+import { searchCategoryOptions } from "@/lib/searchCategories";
 import { trackSearchStarted } from "@/lib/analytics";
 import { useLocale, useT } from "@/context/LocaleContext";
 import { cityDisplayName } from "@/lib/locations";
 import { categoryLabelKey, homeMessages } from "@/lib/i18n/messages/home";
 
-const searchCategories = serviceCategories.filter((category) => category !== "Other");
+const HomeSearch = createContext({ cities: [] as CityOption[], categories: searchCategoryOptions([]) });
+export const useHomeSearch = () => useContext(HomeSearch);
+
+export function HomeSearchProvider({ children }: { children: ReactNode }) {
+  const [cities, setCities] = useState<CityOption[]>([]);
+  const [categories, setCategories] = useState(() => searchCategoryOptions([]));
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/locations")
+      .then(response => response.ok ? response.json() : null)
+      .then(payload => {
+        if (cancelled || !payload) return;
+        const cities = Array.isArray(payload.cities) ? payload.cities.filter((option: CityOption) => typeof option?.name === "string" && option.name) : [];
+        setCities(cities);
+        setCategories(searchCategoryOptions(payload.categories));
+      }).catch(() => { /* Standard categories remain available. */ });
+    return () => { cancelled = true; };
+  }, []);
+  return <HomeSearch.Provider value={{cities, categories}}>{children}</HomeSearch.Provider>;
+}
 
 // Service and city filter listings. The preferred date opens the salon calendar.
 // Cities come ONLY from /api/locations: cities with at least one published
@@ -25,22 +44,13 @@ export default function SearchForm() {
   const [city, setCity] = useState("");
   const [date, setDate] = useState("");
   const [days, setDays] = useState<string[]>([]);
-  const [cities, setCities] = useState<CityOption[]>([]);
+  const { cities, categories: searchCategories } = useHomeSearch();
 
   useEffect(() => {
     // Use the visitor's calendar date, including across DST and month changes.
     const now = new Date();
     setDays(Array.from({ length: 14 }, (_, offset) =>
       new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + offset)).toISOString().slice(0, 10)));
-    let cancelled = false;
-    fetch("/api/locations")
-      .then((response) => (response.ok ? response.json() : null))
-      .then((payload) => {
-        if (cancelled || !payload || !Array.isArray(payload.cities)) return;
-        setCities((payload.cities as CityOption[]).filter((option) => typeof option?.name === "string" && option.name));
-      })
-      .catch(() => { /* no suggestions; "All cities" still searches */ });
-    return () => { cancelled = true; };
   }, []);
 
   // The option VALUE stays the stored English category - it is the query

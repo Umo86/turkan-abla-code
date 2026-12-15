@@ -495,7 +495,7 @@ test("H9: search folds Turkish letters, dotted/dotless i, case and accents", asy
   assert.ok(!searchIncludes(name, "ankara"));
   assert.ok(searchIncludes(name, "  "), "an empty query matches everything");
   assert.ok(!searchIncludes(name, "guzellik ankara"), "every word must match");
-  assert.match(read("src/app/discover/page.tsx"), /searchIncludes\(\[business\.name, business\.city, business\.area, business\.borough\]\.join\(" "\), businessText\)/);
+  assert.match(read("src/app/discover/page.tsx"), /searchIncludes\(\[business\.name, business\.city, business\.area, business\.borough, business\.primaryCategory, business\.otherCategory, \.\.\.business\.customCategories, \.\.\.business\.serviceCategories\]\.join\(" "\), businessText\)/);
   assert.match(read("src/components/ClientsManager.tsx"), /searchIncludes\(c\.name, searchTerm\)/);
 });
 

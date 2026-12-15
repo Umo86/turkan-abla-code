@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
-import { serviceCategories } from "@/lib/constants";
+import { useHomeSearch } from "./SearchForm";
 import { useT } from "@/context/LocaleContext";
 import { categoryLabelKey, homeMessages } from "@/lib/i18n/messages/home";
 
@@ -20,6 +20,7 @@ const featuredCategories = [
 
 export default function CategoryGrid() {
   const t = useT(homeMessages);
+  const { categories: serviceCategories } = useHomeSearch();
 
   const serviceList = (className: string) => (
     <ul className={className}>
