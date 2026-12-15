@@ -33,7 +33,7 @@ export async function GET(request: Request) {
       return reply({
         rows: await db.sql(
           `select actor_email,action,created_at,target from public.admin_audit_log
- where target in ('profiles/'||$1::text,'businesses/'||$1::text) or detail->>'businessId'=$1::text or target like 'businesses/'||$1::text||'/%'
+ where target in ('vendor_subscriptions/'||$1::text,'profiles/'||$1::text,'businesses/'||$1::text) or detail->>'businessId'=$1::text or target like 'businesses/'||$1::text||'/%'
  order by created_at desc limit 100`,
           [id],
         ),

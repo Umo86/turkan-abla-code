@@ -118,6 +118,15 @@ export async function PATCH(request: Request) {
       .maybeSingle();
     if (readError) throw new Error(readError.message);
 
+    if (body.complimentary === true) {
+      const current=existing ? entitledPlan(existing) : "free";
+      const tiers=["free","small","big"];
+      if (existing?.stripe_subscription_id || check.force || body.expectedPlan!==current ||
+          tiers.indexOf(check.patch.plan_id)<=tiers.indexOf(current)) {
+        return NextResponse.json({error:"Package changed or linked to billing."},{status:409});
+      }
+    }
+
     // A row Stripe is actively collecting on belongs to the webhook: the next
     // customer.subscription event would overwrite whatever is written here, so
     // a manual value and Stripe would fight forever. Refuse unless forced.
@@ -144,10 +153,12 @@ export async function PATCH(request: Request) {
       // (force path) keeps its status: Stripe owns it, and active/trialing
       // already entitles.
       const revive = !rowIsLive && check.patch.plan_id !== "free" ? { status: "active" } : {};
-      const { data, error } = await admin
+      const change = admin
         .from("vendor_subscriptions")
         .update({ ...check.patch, ...revive, updated_at: new Date().toISOString() })
-        .eq("business_id", check.businessId)
+        .eq("business_id", check.businessId);
+      if(body.complimentary===true) change.is("stripe_subscription_id",null).eq("plan_id",existing.plan_id);
+      const { data,error }=await change
         .select(SUBSCRIPTION_COLUMNS)
         .single();
       if (error) throw new Error(error.message);
@@ -174,6 +185,7 @@ export async function PATCH(request: Request) {
       action: "plan.assign",
       targetPath: `vendor_subscriptions/${check.businessId}`,
       diff: {
+        businessId:check.businessId, complimentary:body.complimentary===true,
         before: existing
           ? {
               plan_id: existing.plan_id,

@@ -560,3 +560,86 @@ test("email retry requires a failure, rejects missing bookings, respects contact
   assert.equal(removed, 1);
   assert.equal(audit.length, 3);
 });
+test("complimentary upgrades protect linked accounts and never change billing fields", async () => {
+  const { deps, user, db, audit } = setup();
+  Object.assign(deps, compile("lib/plans.ts", deps));
+  Object.assign(deps, compile("lib/adminPlanAssign.ts", deps), {
+    entitledPlan: (r) => r.plan_id,
+  });
+  const route = compile("app/api/admin/plan/route.ts", deps);
+  const patch = (p = {}) =>
+    route.PATCH(
+      request({
+        businessId,
+        planId: "small",
+        planInterval: "monthly",
+        expectedPlan: "free",
+        complimentary: true,
+        ...p,
+      }),
+    );
+  const current = {
+    plan_id: "free",
+    stripe_subscription_id: "demo",
+    status: "past_due",
+  };
+  let written = null,
+    guard = false;
+  db.from = (table) => ({
+    select() {
+      return this;
+    },
+    eq() {
+      return this;
+    },
+    is(k, v) {
+      guard = k === "stripe_subscription_id" && v === null;
+      return this;
+    },
+    maybeSingle() {
+      return { data: current };
+    },
+    update(row) {
+      written = row;
+      return this;
+    },
+    single() {
+      return { data: written };
+    },
+    insert(row) {
+      audit.push(row);
+      return {};
+    },
+  });
+  assert.equal((await patch()).status, 403);
+  user.profile.isAdmin = true;
+  assert.equal((await patch()).status, 409);
+  current.stripe_subscription_id = null;
+  assert.equal((await patch({ force: true })).status, 409);
+  assert.equal((await patch({ expectedPlan: "small" })).status, 409);
+  assert.equal((await patch({ planId: "free" })).status, 409);
+  assert.equal((await patch({ planExpiresAt: "2020-01-01" })).status, 400);
+  assert.equal(written, null);
+  assert.equal((await patch()).status, 200);
+  assert.ok(guard);
+  assert.equal(written.plan_id, "small");
+  assert.equal(written.plan_expires_at, null);
+  assert.equal(
+    Object.keys(written).some((k) => k.startsWith("stripe_")),
+    false,
+  );
+  assert.equal(audit[0].detail.complimentary, true);
+  current.plan_id = "small";
+  assert.equal(
+    (
+      await patch({
+        planId: "big",
+        expectedPlan: "small",
+        planExpiresAt: "2099-01-01T23:59:59.999Z",
+      })
+    ).status,
+    200,
+  );
+  assert.equal(written.plan_id, "big");
+  assert.ok(written.plan_expires_at);
+});

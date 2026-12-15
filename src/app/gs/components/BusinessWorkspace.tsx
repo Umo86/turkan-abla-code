@@ -6,6 +6,7 @@ import BookingsTab from "./BookingsTab";
 import GiftCardsTab from "./GiftCardsTab";
 import DiscountsTab from "./DiscountsTab";
 import OffersTab from "./OffersTab";
+import BusinessOverview from "./BusinessOverview";
 import BusinessDiary from "./BusinessDiary";
 import SupportPanel from "./SupportPanel";
 import BusinessKeys from "./BusinessKeys";
@@ -46,7 +47,7 @@ export default function BusinessWorkspace({
   const tr = useLocale().locale === "tr",
     i = tr ? 1 : 0;
   const [tab, set] = useState<Tab>("overview"),
-    [open, show] = useState(false),
+    [open, show] = useState<"appointment" | "logo" | null>(null),
     [version, refresh] = useState(0);
   const [readOnly, view] = useState(false);
   const ownerSections: Tab[] = [
@@ -79,12 +80,20 @@ export default function BusinessWorkspace({
           <p className="text-sm text-gray-500 break-all">{business.email}</p>
         </div>
         {!readOnly && (
-          <button
-            className="btn-hover rounded-xl bg-black text-white px-4 py-3"
-            onClick={() => show(true)}
-          >
-            {tr ? "Randevu ve logo" : "Appointments and logo"}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              className="rounded-xl border bg-white px-4 py-3 text-sm"
+              onClick={() => show("logo")}
+            >
+              {tr ? "Logoyu değiştir" : "Change logo"}
+            </button>
+            <button
+              className="btn-hover rounded-xl bg-black text-white px-4 py-3"
+              onClick={() => show("appointment")}
+            >
+              {tr ? "+ Randevu ekle" : "+ Add appointment"}
+            </button>
+          </div>
         )}
       </div>
       {readOnly && (
@@ -103,7 +112,7 @@ export default function BusinessWorkspace({
           </button>
         </div>
       )}
-      <nav className="flex flex-wrap gap-2 mb-6">
+      <nav className="flex flex-wrap gap-2 mb-6 border-b pb-4">
         {(readOnly ? ownerSections : (Object.keys(tabs) as Tab[])).map((k) => (
           <button
             key={k}
@@ -121,6 +130,15 @@ export default function BusinessWorkspace({
           </button>
         ))}
       </nav>
+      {tab === "overview" && (
+        <BusinessOverview
+          key={version}
+          business={business}
+          idToken={idToken}
+          team={() => set("team")}
+          changed={changed}
+        />
+      )}
       {["owner", "activity", "emails", "access"].includes(tab) ? (
         <SupportPanel
           key={tab}
@@ -145,10 +163,11 @@ export default function BusinessWorkspace({
       )}
       {open && (
         <BusinessDiary
+          mode={open}
           business={business}
           idToken={idToken}
           close={() => {
-            show(false);
+            show(null);
             refresh((v) => v + 1);
           }}
         />
